@@ -104,6 +104,11 @@ export function Header() {
               </span>
             )}
           </Link>
+          {isAdmin && (
+            <Link to="/admin" className="p-2 hover:bg-card rounded-md" aria-label="Admin">
+              <LayoutDashboard className="h-5 w-5 text-gold" />
+            </Link>
+          )}
           <Link to="/auth" className="p-2 hover:bg-card rounded-md" aria-label={t("حسابي", "Account")}>
             <User className="h-5 w-5" />
           </Link>
