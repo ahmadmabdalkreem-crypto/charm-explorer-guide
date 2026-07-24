@@ -1,0 +1,115 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+async function ensureAdmin(context: any) {
+  const { data, error } = await context.supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", context.userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Forbidden: admin only");
+}
+
+export const checkIsAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data } = await context.supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", context.userId)
+      .eq("role", "admin")
+      .maybeSingle();
+    return { isAdmin: !!data };
+  });
+
+const productSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().min(1),
+  brand_id: z.string().uuid(),
+  name_ar: z.string().min(1),
+  name_en: z.string().min(1),
+  description_ar: z.string().nullable().optional(),
+  description_en: z.string().nullable().optional(),
+  size_ar: z.string().nullable().optional(),
+  size_en: z.string().nullable().optional(),
+  price_fils: z.number().int().nonnegative(),
+  compare_at_fils: z.number().int().nonnegative().nullable().optional(),
+  image_key: z.string().min(1),
+  is_featured: z.boolean().optional(),
+  is_bestseller: z.boolean().optional(),
+  sort_order: z.number().int().optional(),
+});
+
+export const upsertProduct = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => productSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context);
+    const { error } = await context.supabase.from("products").upsert(data);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deleteProduct = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context);
+    const { error } = await context.supabase.from("products").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+const brandSchema = z.object({
+  id: z.string().uuid().optional(),
+  slug: z.string().min(1),
+  name_ar: z.string().min(1),
+  name_en: z.string().min(1),
+  tagline_ar: z.string().nullable().optional(),
+  tagline_en: z.string().nullable().optional(),
+  description_ar: z.string().nullable().optional(),
+  description_en: z.string().nullable().optional(),
+  image_key: z.string().min(1),
+  sort_order: z.number().int().optional(),
+});
+
+export const upsertBrand = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => brandSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context);
+    const { error } = await context.supabase.from("brands").upsert(data);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const deleteBrand = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context);
+    const { error } = await context.supabase.from("brands").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const adminStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await ensureAdmin(context);
+    const [products, brands, carts, wishes] = await Promise.all([
+      context.supabase.from("products").select("id", { count: "exact", head: true }),
+      context.supabase.from("brands").select("id", { count: "exact", head: true }),
+      context.supabase.from("cart_items").select("id", { count: "exact", head: true }),
+      context.supabase.from("wishlist_items").select("id", { count: "exact", head: true }),
+    ]);
+    return {
+      products: products.count ?? 0,
+      brands: brands.count ?? 0,
+      cartItems: carts.count ?? 0,
+      wishlistItems: wishes.count ?? 0,
+    };
+  });
