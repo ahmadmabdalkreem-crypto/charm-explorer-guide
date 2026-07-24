@@ -12,6 +12,7 @@ export function Header() {
   const { user } = useAuth();
   const getCartFn = useServerFn(getCart);
   const getWishlistFn = useServerFn(getWishlist);
+  const checkAdminFn = useServerFn(checkIsAdmin);
 
   const { data: cart } = useQuery({
     queryKey: ["cart", user?.id ?? "anon"],
@@ -23,6 +24,12 @@ export function Header() {
     queryFn: () => getWishlistFn(),
     enabled: !!user,
   });
+  const { data: adminInfo } = useQuery({
+    queryKey: ["is-admin", user?.id ?? "anon"],
+    queryFn: () => checkAdminFn(),
+    enabled: !!user,
+  });
+  const isAdmin = !!adminInfo?.isAdmin;
 
   const cartCount = cart?.reduce((n, l) => n + l.quantity, 0) ?? 0;
   const wishCount = wishlist?.length ?? 0;
