@@ -51,31 +51,29 @@ function AdminPage() {
   });
 
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/auth" });
-  }, [loading, user, navigate]);
+    if (loading) return;
+    if (!user) {
+      navigate({ to: "/auth", search: { redirect: "/admin" } as never });
+      return;
+    }
+    if (!checking && adminCheck && !adminCheck.isAdmin) {
+      toast.error(t("غير مصرح لك بالدخول", "You are not authorized"));
+      navigate({ to: "/" });
+    }
+  }, [loading, user, checking, adminCheck, navigate, t]);
 
-  if (loading || checking) {
+  if (loading || !user || checking || !adminCheck) {
     return (
       <div className="container-page py-24 text-center text-muted-foreground">
         {t("جارٍ التحقق…", "Checking…")}
       </div>
     );
   }
-  if (!user) return null;
-  if (!adminCheck?.isAdmin) {
-    return (
-      <div className="container-page py-24 text-center">
-        <h1 className="font-display text-3xl mb-2">{t("غير مصرح", "Not authorized")}</h1>
-        <p className="text-muted-foreground mb-6">
-          {t("هذه الصفحة مخصصة للأدمن فقط.", "This page is for admins only.")}
-        </p>
-        <Link to="/" className="underline">{t("العودة للرئيسية", "Back home")}</Link>
-      </div>
-    );
-  }
+  if (!adminCheck.isAdmin) return null;
 
   return <AdminDashboard />;
 }
+
 
 function AdminDashboard() {
   const { t } = useLang();
