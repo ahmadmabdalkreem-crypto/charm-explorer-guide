@@ -19,8 +19,8 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "الروضتين · Rawdatain — مياه طبيعية من قلب الكويت" },
       { name: "description", content: "تسوّق مياه الروضتين وعلاماتها التجارية: أبيار، وطني، بلوم الزجاجية، ومشروب بارد. توصيل مجاني في جميع مناطق الكويت." },
-      { property: "og:title", content: "الروضتين · Rawdatain" },
-      { property: "og:description", content: "Natural mineral water from Kuwait since 1980." },
+      { property: "og:title", content: "الروضتين · Rawdatain — مياه طبيعية من قلب الكويت" },
+      { property: "og:description", content: "تسوّق مياه الروضتين وعلاماتها التجارية: أبيار، وطني، بلوم الزجاجية، ومشروب بارد. توصيل مجاني في جميع مناطق الكويت." },
     ],
   }),
   loader: async ({ context }) => {
