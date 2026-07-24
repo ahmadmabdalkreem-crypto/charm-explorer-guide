@@ -1,10 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ShoppingCart, Heart, Search, User } from "lucide-react";
+import { ShoppingCart, Heart, Search, User, LayoutDashboard } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { getCart, getWishlist } from "@/lib/cart.functions";
+import { checkIsAdmin } from "@/lib/admin.functions";
 
 export function Header() {
   const { lang, setLang, t } = useLang();
