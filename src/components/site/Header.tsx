@@ -1,16 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ShoppingCart, Heart, Search, User } from "lucide-react";
+import { ShoppingCart, Heart, Search, User, LayoutDashboard } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { getCart, getWishlist } from "@/lib/cart.functions";
+import { checkIsAdmin } from "@/lib/admin.functions";
 
 export function Header() {
   const { lang, setLang, t } = useLang();
   const { user } = useAuth();
   const getCartFn = useServerFn(getCart);
   const getWishlistFn = useServerFn(getWishlist);
+  const checkAdminFn = useServerFn(checkIsAdmin);
 
   const { data: cart } = useQuery({
     queryKey: ["cart", user?.id ?? "anon"],
@@ -22,6 +24,12 @@ export function Header() {
     queryFn: () => getWishlistFn(),
     enabled: !!user,
   });
+  const { data: adminInfo } = useQuery({
+    queryKey: ["is-admin", user?.id ?? "anon"],
+    queryFn: () => checkAdminFn(),
+    enabled: !!user,
+  });
+  const isAdmin = !!adminInfo?.isAdmin;
 
   const cartCount = cart?.reduce((n, l) => n + l.quantity, 0) ?? 0;
   const wishCount = wishlist?.length ?? 0;
@@ -96,6 +104,11 @@ export function Header() {
               </span>
             )}
           </Link>
+          {isAdmin && (
+            <Link to="/admin" className="p-2 hover:bg-card rounded-md" aria-label="Admin">
+              <LayoutDashboard className="h-5 w-5 text-gold" />
+            </Link>
+          )}
           <Link to="/auth" className="p-2 hover:bg-card rounded-md" aria-label={t("حسابي", "Account")}>
             <User className="h-5 w-5" />
           </Link>
