@@ -9,6 +9,7 @@ import type { OrderDTO, OrderStatus } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
+import { countsTowardSales, type PaymentStatus } from "@/lib/order-payment";
 import { listBrands, listProducts, type BrandDTO, type ProductDTO } from "@/lib/catalog.functions";
 import {
   checkIsAdmin,
@@ -19,6 +20,7 @@ import {
   adminStats,
   listAdminOrders,
   updateOrderStatus,
+  updateOrderPaymentStatus,
   deleteOrder,
 } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
@@ -96,9 +98,9 @@ function AdminDashboard() {
   });
 
   const orderStats = useMemo(() => {
-    const active = orders.filter((order) => order.status !== "cancelled");
+    const confirmedSales = orders.filter(countsTowardSales);
     return {
-      revenue: active.reduce((sum, order) => sum + order.total_fils, 0),
+      revenue: confirmedSales.reduce((sum, order) => sum + order.total_fils, 0),
       customers: new Set(orders.map((order) => `${order.customer_name}|${order.phone}`)).size,
       newOrders: orders.filter((order) => order.status === "new").length,
     };
@@ -184,6 +186,12 @@ const STATUS_LABELS: Record<OrderStatus, { ar: string; en: string; className: st
   cancelled: { ar: "ملغى", en: "Cancelled", className: "bg-destructive/15 text-destructive" },
 };
 
+const PAYMENT_STATUS_LABELS: Record<PaymentStatus, { ar: string; en: string; className: string }> = {
+  pending: { ar: "بانتظار الدفع", en: "Payment pending", className: "bg-gold/15 text-gold" },
+  paid: { ar: "تم الدفع", en: "Paid", className: "bg-secondary text-secondary-foreground" },
+  failed: { ar: "فشل الدفع", en: "Payment failed", className: "bg-destructive/15 text-destructive" },
+};
+
 function OverviewPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean }) {
   const { t, lang } = useLang();
   const salesChart = useMemo(() => {
@@ -194,7 +202,7 @@ function OverviewPanel({ orders, loading }: { orders: OrderDTO[]; loading: boole
       return { date, day: date.toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW", { weekday: "short" }), total: 0 };
     });
     orders.forEach((order) => {
-      if (order.status === "cancelled") return;
+      if (!countsTowardSales(order)) return;
       const created = new Date(order.created_at);
       created.setHours(0, 0, 0, 0);
       const day = days.find((entry) => entry.date.getTime() === created.getTime());
@@ -280,6 +288,7 @@ function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?
   const { t, lang } = useLang();
   const qc = useQueryClient();
   const updateFn = useServerFn(updateOrderStatus);
+  const updatePaymentFn = useServerFn(updateOrderPaymentStatus);
   const deleteFn = useServerFn(deleteOrder);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -291,6 +300,19 @@ function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?
       toast.success(t("تم تحديث حالة الطلب", "Order status updated"));
     } catch (error: any) {
       toast.error(error?.message ?? t("تعذر تحديث الطلب", "Could not update order"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function changePaymentStatus(id: string, paymentStatus: PaymentStatus) {
+    setBusyId(id);
+    try {
+      await updatePaymentFn({ data: { id, payment_status: paymentStatus } });
+      await qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success(paymentStatus === "paid" ? t("تم تأكيد الدفع", "Payment confirmed") : t("تم تحديث حالة الدفع", "Payment status updated"));
+    } catch (error: any) {
+      toast.error(error?.message ?? t("تعذر تحديث حالة الدفع", "Could not update payment status"));
     } finally {
       setBusyId(null);
     }
@@ -312,7 +334,7 @@ function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[850px] text-sm">
+      <table className="w-full min-w-[980px] text-sm">
         <thead className="bg-card/60 text-xs uppercase text-muted-foreground">
           <tr>
             <th className="p-3 text-start">{t("رقم الطلب", "Order")}</th>
@@ -320,7 +342,8 @@ function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?
             <th className="p-3 text-start">{t("المنطقة", "Area")}</th>
             <th className="p-3 text-start">{t("القطع", "Items")}</th>
             <th className="p-3 text-start">{t("الإجمالي", "Total")}</th>
-            <th className="p-3 text-start">{t("الحالة", "Status")}</th>
+            <th className="p-3 text-start">{t("الدفع", "Payment")}</th>
+            <th className="p-3 text-start">{t("حالة الطلب", "Order status")}</th>
             {!compact && <th className="p-3 text-start">{t("التاريخ", "Date")}</th>}
             {!compact && <th className="p-3 text-end"></th>}
           </tr>
@@ -337,9 +360,18 @@ function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?
                 <td className="p-3 font-semibold">{formatKWD(order.total_fils, lang)}</td>
                 <td className="p-3">
                   {compact ? (
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs ${PAYMENT_STATUS_LABELS[order.payment_status].className}`}>{t(PAYMENT_STATUS_LABELS[order.payment_status].ar, PAYMENT_STATUS_LABELS[order.payment_status].en)}</span>
+                  ) : (
+                    <select aria-label={`${t("حالة الدفع", "Payment status")} ${order.order_number}`} value={order.payment_status} disabled={busyId === order.id} onChange={(event) => changePaymentStatus(order.id, event.target.value as PaymentStatus)} className={`rounded-full border-0 px-2.5 py-1 text-xs outline-none ${PAYMENT_STATUS_LABELS[order.payment_status].className}`}>
+                      {(["pending", "paid", "failed"] as const).map((paymentStatus) => <option key={paymentStatus} value={paymentStatus} className="bg-background text-foreground">{t(PAYMENT_STATUS_LABELS[paymentStatus].ar, PAYMENT_STATUS_LABELS[paymentStatus].en)}</option>)}
+                    </select>
+                  )}
+                </td>
+                <td className="p-3">
+                  {compact ? (
                     <span className={`inline-flex rounded-full px-2.5 py-1 text-xs ${STATUS_LABELS[order.status].className}`}>{t(STATUS_LABELS[order.status].ar, STATUS_LABELS[order.status].en)}</span>
                   ) : (
-                    <select value={order.status} disabled={busyId === order.id} onChange={(event) => changeStatus(order.id, event.target.value as OrderStatus)} className={`rounded-full border-0 px-2.5 py-1 text-xs outline-none ${STATUS_LABELS[order.status].className}`}>
+                    <select aria-label={`${t("حالة الطلب", "Order status")} ${order.order_number}`} value={order.status} disabled={busyId === order.id} onChange={(event) => changeStatus(order.id, event.target.value as OrderStatus)} className={`rounded-full border-0 px-2.5 py-1 text-xs outline-none ${STATUS_LABELS[order.status].className}`}>
                       {(["new", "processing", "delivered", "cancelled"] as const).map((status) => <option key={status} value={status} className="bg-background text-foreground">{t(STATUS_LABELS[status].ar, STATUS_LABELS[status].en)}</option>)}
                     </select>
                   )}
@@ -349,7 +381,7 @@ function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?
               </tr>
             );
           })}
-          {!orders.length && <tr><td colSpan={compact ? 6 : 8} className="p-10 text-center text-muted-foreground">{t("لا توجد طلبات بعد", "No orders yet")}</td></tr>}
+          {!orders.length && <tr><td colSpan={compact ? 7 : 9} className="p-10 text-center text-muted-foreground">{t("لا توجد طلبات بعد", "No orders yet")}</td></tr>}
         </tbody>
       </table>
     </div>
@@ -364,7 +396,7 @@ function CustomersPanel({ orders, loading }: { orders: OrderDTO[]; loading: bool
       const key = `${order.customer_name}|${order.phone}`;
       const current = map.get(key) ?? { name: order.customer_name, phone: order.phone, area: order.area, orderCount: 0, spent: 0, since: order.created_at };
       current.orderCount += 1;
-      if (order.status !== "cancelled") current.spent += order.total_fils;
+      if (countsTowardSales(order)) current.spent += order.total_fils;
       if (order.created_at < current.since) current.since = order.created_at;
       current.area = order.area;
       map.set(key, current);

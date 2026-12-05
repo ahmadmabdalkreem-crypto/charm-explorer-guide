@@ -9,15 +9,16 @@ import { createOrder } from "@/lib/orders.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { calculateDeliveryFils, FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
+import type { PaymentMethod } from "@/lib/order-payment";
 import cartHero from "@/assets/cart-hero.jpg.asset.json";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
       { title: "إتمام الطلب — الروضتين" },
-      { name: "description", content: "أكمل طلب مياه الروضتين، أدخل عنوان التوصيل، وراجع طلبك بأمان." },
+      { name: "description", content: "أكمل طلب مياه الروضتين واختر الدفع عند الاستلام أو KNET مع مراجعة آمنة لطلبك." },
       { property: "og:title", content: "إتمام الطلب — الروضتين" },
-      { property: "og:description", content: "أكمل طلب مياه الروضتين، أدخل عنوان التوصيل، وراجع طلبك بأمان." },
+      { property: "og:description", content: "أكمل طلب مياه الروضتين واختر الدفع عند الاستلام أو KNET مع مراجعة آمنة لطلبك." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -38,6 +39,7 @@ function CheckoutPage() {
   const getCartFn = useServerFn(getCart);
   const createOrderFn = useServerFn(createOrder);
   const [submitting, setSubmitting] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
 
   const { data: cart = [], isLoading } = useQuery({
     queryKey: ["cart", user?.id ?? "anon"],
@@ -65,12 +67,14 @@ function CheckoutPage() {
           street: String(form.get("street") ?? ""),
           house: String(form.get("house") ?? ""),
           notes: String(form.get("notes") ?? ""),
-          payment_method: "cod",
+          payment_method: paymentMethod,
         },
       });
       await qc.invalidateQueries({ queryKey: ["cart"] });
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
-      toast.success(t("تم استلام طلبك بنجاح", "Your order has been received"));
+      toast.success(paymentMethod === "knet"
+        ? t("تم تسجيل طلبك، والدفع بانتظار التأكيد", "Your order is registered and payment is pending confirmation")
+        : t("تم استلام طلبك بنجاح", "Your order has been received"));
       navigate({ to: "/order-confirmation", search: { id: order.id } });
     } catch (error: any) {
       toast.error(error?.message ?? t("تعذر تأكيد الطلب", "Could not place the order"));
@@ -150,18 +154,22 @@ function CheckoutPage() {
               <div className="rounded-2xl border border-border/60 bg-card/40 p-6">
                 <h2 className="mb-4 text-lg">{t("طريقة الدفع", "Payment method")}</h2>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <div className="flex items-center gap-3 rounded-xl border border-gold/60 bg-gold/10 p-4 ring-1 ring-gold/30">
-                    <div className="grid h-10 w-10 place-items-center rounded-lg bg-gold text-gold-foreground"><Wallet className="h-5 w-5" /></div>
-                    <div><div className="text-sm font-semibold">{t("نقدًا عند الاستلام", "Cash on delivery")}</div><div className="text-xs text-muted-foreground">{t("ادفع لموصل الطلب عند الاستلام", "Pay the courier when your order arrives")}</div></div>
-                  </div>
-                  <div className="flex cursor-not-allowed items-center gap-3 rounded-xl border border-border/50 p-4 opacity-55" aria-disabled="true">
-                    <div className="grid h-10 w-10 place-items-center rounded-lg bg-muted"><CreditCard className="h-5 w-5" /></div>
-                    <div><div className="text-sm font-semibold">KNET · {t("قريبًا", "Coming soon")}</div><div className="text-xs text-muted-foreground">{t("يتطلب تفعيل بوابة الدفع", "Requires payment gateway activation")}</div></div>
-                  </div>
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "cod" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
+                    <input type="radio" name="payment_method" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} className="h-4 w-4 shrink-0 accent-gold" />
+                    <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${paymentMethod === "cod" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><Wallet className="h-5 w-5" /></div>
+                    <div><div className="text-sm font-semibold">{t("نقدًا عند الاستلام", "Cash on delivery")}</div><div className="mt-1 text-xs text-muted-foreground">{t("ادفع لموصل الطلب عند الاستلام", "Pay the courier when your order arrives")}</div></div>
+                  </label>
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "knet" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
+                    <input type="radio" name="payment_method" value="knet" checked={paymentMethod === "knet"} onChange={() => setPaymentMethod("knet")} className="h-4 w-4 shrink-0 accent-gold" />
+                    <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${paymentMethod === "knet" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
+                    <div><div className="text-sm font-semibold">KNET</div><div className="mt-1 text-xs text-muted-foreground">{t("يُسجل الطلب بانتظار تأكيد الدفع", "Order is registered pending payment confirmation")}</div></div>
+                  </label>
                 </div>
-                <div className="mt-4 flex items-center gap-2 rounded-lg bg-background/50 px-3 py-2.5 text-xs text-muted-foreground">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-gold" />
-                  {t("لا نطلب أي بيانات بطاقات على هذه الصفحة.", "We never ask for card details on this page.")}
+                <div className="mt-4 flex items-start gap-2 rounded-lg bg-background/50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                  {paymentMethod === "knet"
+                    ? t("لن يتم خصم أي مبلغ الآن، ولن نطلب بيانات البطاقة. ستؤكد الإدارة الدفع يدويًا.", "No amount will be charged now, and no card details are requested. The admin will confirm payment manually.")
+                    : t("لا نطلب أي بيانات بطاقات على هذه الصفحة.", "We never ask for card details on this page.")}
                 </div>
               </div>
             </div>
@@ -184,7 +192,11 @@ function CheckoutPage() {
               </div>
               {delivery > 0 && <p className="mt-3 text-xs text-muted-foreground">{t(`أضف ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - subtotal, lang)} للتوصيل المجاني`, `Add ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - subtotal, lang)} for free delivery`)}</p>}
               <button type="submit" disabled={submitting} className="mt-6 w-full rounded-full bg-gold py-3 text-sm font-semibold text-gold-foreground hover:opacity-90 disabled:opacity-60">
-                {submitting ? t("جارٍ تأكيد الطلب…", "Placing your order…") : t("تأكيد الطلب — الدفع عند الاستلام", "Place order — cash on delivery")}
+                {submitting
+                  ? t("جارٍ تأكيد الطلب…", "Placing your order…")
+                  : paymentMethod === "knet"
+                    ? t("تأكيد الطلب — KNET", "Place order — KNET")
+                    : t("تأكيد الطلب — الدفع عند الاستلام", "Place order — cash on delivery")}
               </button>
             </aside>
           </form>

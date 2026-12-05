@@ -68,10 +68,16 @@ function OrderConfirmationPage() {
 
         <div className="mt-8 grid gap-3 rounded-2xl bg-background/45 p-5 text-sm sm:grid-cols-2">
           <div><div className="text-xs text-muted-foreground">{t("رقم الطلب", "Order number")}</div><div className="mt-1 font-bold" dir="ltr">{order.order_number}</div></div>
-          <div><div className="text-xs text-muted-foreground">{t("طريقة الدفع", "Payment")}</div><div className="mt-1 font-bold">{t("نقدًا عند الاستلام", "Cash on delivery")}</div></div>
+          <div><div className="text-xs text-muted-foreground">{t("طريقة الدفع", "Payment")}</div><div className="mt-1 font-bold">{order.payment_method === "knet" ? "KNET" : t("نقدًا عند الاستلام", "Cash on delivery")}</div><div className="mt-1 text-xs text-muted-foreground">{order.payment_status === "paid" ? t("تم الدفع", "Paid") : order.payment_status === "failed" ? t("فشل الدفع", "Payment failed") : t("بانتظار الدفع", "Payment pending")}</div></div>
           <div><div className="text-xs text-muted-foreground">{t("الإجمالي", "Total")}</div><div className="mt-1 font-bold text-gold">{formatKWD(order.total_fils, lang)}</div></div>
           <div><div className="text-xs text-muted-foreground">{t("التاريخ", "Date")}</div><div className="mt-1 font-bold">{new Date(order.created_at).toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW")}</div></div>
         </div>
+
+        {order.payment_method === "knet" && order.payment_status === "pending" && (
+          <p className="mt-4 rounded-xl border border-gold/30 bg-gold/10 p-4 text-center text-sm text-muted-foreground">
+            {t("لم يتم خصم أي مبلغ. طلبك مسجل بحالة «بانتظار الدفع» وستؤكده الإدارة يدويًا.", "No amount has been charged. Your order is pending payment and will be confirmed manually by the admin.")}
+          </p>
+        )}
 
         <div className="mt-6 grid gap-6 md:grid-cols-2">
           <div>

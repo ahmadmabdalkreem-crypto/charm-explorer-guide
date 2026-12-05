@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { paymentStatusSchema } from "@/lib/order-payment";
 
 async function ensureAdmin(context: any) {
   const { data, error } = await context.supabase
@@ -143,6 +144,24 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
     const { error } = await (context.supabase as any)
       .from("orders")
       .update({ status: data.status, updated_at: new Date().toISOString() })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const updateOrderPaymentStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({
+      id: z.string().uuid(),
+      payment_status: paymentStatusSchema,
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context);
+    const { error } = await (context.supabase as any)
+      .from("orders")
+      .update({ payment_status: data.payment_status, updated_at: new Date().toISOString() })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
