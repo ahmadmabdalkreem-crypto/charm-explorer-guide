@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { paymentStatusSchema } from "@/lib/order-payment";
+import { productPriceFilsSchema } from "@/lib/product-validation";
 
 async function ensureAdmin(context: any) {
   const { data, error } = await context.supabase
@@ -36,7 +37,7 @@ const productSchema = z.object({
   description_en: z.string().nullable().optional(),
   size_ar: z.string().nullable().optional(),
   size_en: z.string().nullable().optional(),
-  price_fils: z.number().int().nonnegative(),
+  price_fils: productPriceFilsSchema,
   compare_at_fils: z.number().int().nonnegative().nullable().optional(),
   image_key: z.string().min(1),
   is_featured: z.boolean().optional(),

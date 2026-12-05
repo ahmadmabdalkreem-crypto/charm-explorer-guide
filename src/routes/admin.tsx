@@ -652,7 +652,7 @@ function ProductDialog({
             <Input value={form.size_en ?? ""} onChange={(e) => set("size_en", e.target.value)} />
           </Field>
           <Field label={t("السعر (فلس)", "Price (fils)")}>
-            <Input type="number" value={form.price_fils} onChange={(e) => set("price_fils", e.target.value)} />
+            <Input type="number" min="1" step="1" required value={form.price_fils} onChange={(e) => set("price_fils", e.target.value)} />
           </Field>
           <Field label={t("السعر قبل الخصم (فلس)", "Compare-at (fils)")}>
             <Input
