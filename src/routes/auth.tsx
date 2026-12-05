@@ -10,6 +10,10 @@ export const Route = createFileRoute("/auth")({
     meta: [
       { title: "تسجيل الدخول · Sign in — الروضتين" },
       { name: "description", content: "سجّل الدخول لحفظ سلتك ومفضلتك." },
+      { property: "og:title", content: "تسجيل الدخول — الروضتين" },
+      { property: "og:description", content: "سجّل الدخول لحفظ سلتك ومفضلتك وإدارة طلباتك." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,

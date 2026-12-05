@@ -1,7 +1,7 @@
 # Roadmap
 
-- [ ] Inspect uploaded archive and preserve existing accounts, catalog, and admin authorization.
-- [ ] Add Cloud-backed orders, order items, checkout, and order confirmation.
-- [ ] Merge order statistics, order status management, and customer reporting into `/admin`.
-- [ ] Verify customer checkout and admin management end to end, including authorization and build health.
-- [ ] Existing records: no export was attached; request real CSV/JSON exports after preview if available.
+- [x] Inspect uploaded archive and preserve existing accounts, catalog, and admin authorization.
+- [x] Add Cloud-backed orders, order items, checkout, and order confirmation.
+- [x] Merge order statistics, order status management, and customer reporting into `/admin`.
+- [x] Verify customer checkout and admin management end to end, including authorization and build health.
+- [x] Confirm no real record export exists in the archive; retain all current Cloud records and do not import demo fixtures.

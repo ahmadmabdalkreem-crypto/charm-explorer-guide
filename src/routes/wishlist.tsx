@@ -13,6 +13,10 @@ export const Route = createFileRoute("/wishlist")({
     meta: [
       { title: "المفضلة · Wishlist — الروضتين" },
       { name: "description", content: "منتجاتك المحفوظة." },
+      { property: "og:title", content: "المفضلة — الروضتين" },
+      { property: "og:description", content: "منتجاتك المحفوظة في حسابك لدى الروضتين." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: WishlistPage,

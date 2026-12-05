@@ -9,6 +9,8 @@ export const Route = createFileRoute("/story")({
       { name: "description", content: "قصة الروضتين: مياه معدنية طبيعية من حقل الروضتين شمال الكويت، تُعبّأ بعناية منذ 1980." },
       { property: "og:title", content: "قصة الروضتين" },
       { property: "og:description", content: "Since 1980, bottled from Kuwait's Rawdatain aquifer." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: StoryPage,

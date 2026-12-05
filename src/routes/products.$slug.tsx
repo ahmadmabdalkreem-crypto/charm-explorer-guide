@@ -33,6 +33,8 @@ export const Route = createFileRoute("/products/$slug")({
           { name: "description", content: loaderData.description_ar ?? loaderData.description_en ?? "" },
           { property: "og:title", content: loaderData.name_ar },
           { property: "og:description", content: loaderData.description_en ?? "" },
+          { property: "og:type", content: "website" },
+          { name: "twitter:card", content: "summary" },
         ]
       : [{ title: "Product not found" }, { name: "robots", content: "noindex" }],
   }),
@@ -43,7 +45,7 @@ export const Route = createFileRoute("/products/$slug")({
       <Link to="/products" className="mt-4 inline-block text-gold underline">Back to products</Link>
     </div>
   ),
-  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error.message}</div>,
+  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error instanceof Error ? error.message : String(error)}</div>,
 });
 
 function ProductPage() {

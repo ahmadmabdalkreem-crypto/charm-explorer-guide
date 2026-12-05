@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
     ]);
   },
   component: HomePage,
-  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error.message}</div>,
+  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error instanceof Error ? error.message : String(error)}</div>,
 });
 
 function HomePage() {

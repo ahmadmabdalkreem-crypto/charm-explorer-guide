@@ -36,7 +36,11 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [
       { title: "لوحة الإدارة — الروضتين" },
-      { name: "description", content: "إدارة المنتجات والعلامات التجارية" },
+      { name: "description", content: "إدارة الطلبات والعملاء والمنتجات والعلامات التجارية" },
+      { property: "og:title", content: "لوحة الإدارة — الروضتين" },
+      { property: "og:description", content: "إدارة الطلبات والعملاء والمنتجات والعلامات التجارية" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

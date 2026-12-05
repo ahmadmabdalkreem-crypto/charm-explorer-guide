@@ -21,6 +21,8 @@ export const Route = createFileRoute("/products")({
       { name: "description", content: "تشكيلة كاملة من مياه الروضتين وعلاماتها التجارية بأحجام متنوعة. الروضتين، أبيار، وطني، بلوم، ومشروب بارد." },
       { property: "og:title", content: "كل المنتجات · Rawdatain" },
       { property: "og:description", content: "Browse the full Rawdatain catalog: cases, singles, glass, and chilled drinks." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   validateSearch: (s) => z.object({ brand: z.string().optional() }).parse(s),
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/products")({
     ]);
   },
   component: ProductsPage,
-  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error.message}</div>,
+  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error instanceof Error ? error.message : String(error)}</div>,
 });
 
 function ProductsPage() {
