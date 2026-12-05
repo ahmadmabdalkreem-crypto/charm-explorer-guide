@@ -62,7 +62,7 @@ function ProductsPage() {
           <img src={productsHero} alt="" className="h-full w-full object-cover opacity-40" width={1920} height={900} />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-background/40" />
         </div>
-        <div className="container-page py-20">
+        <div className="container-page py-12 sm:py-20">
           <div className="text-xs uppercase tracking-widest text-gold">{t("سلة التسوق", "Catalog")}</div>
           <h1 className="mt-2 font-display text-4xl md:text-6xl">{t("كل المنتجات", "All products")}</h1>
           <p className="mt-3 max-w-xl text-sm text-muted-foreground md:text-base">

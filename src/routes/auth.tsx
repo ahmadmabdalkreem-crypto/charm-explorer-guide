@@ -74,7 +74,7 @@ function AuthPage() {
 
   return (
     <div className="container-page grid min-h-[70vh] place-items-center py-12">
-      <div className="w-full max-w-md rounded-3xl border border-border/60 bg-card/50 p-8">
+      <div className="w-full max-w-md rounded-3xl border border-border/60 bg-card/50 p-6 sm:p-8">
         <div className="text-xs uppercase tracking-widest text-gold">{t("حسابي", "Account")}</div>
         <h1 className="mt-2 font-display text-3xl">
           {mode === "signin" ? t("تسجيل الدخول", "Sign in") : t("إنشاء حساب", "Create account")}

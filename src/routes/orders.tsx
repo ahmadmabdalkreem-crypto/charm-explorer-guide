@@ -71,14 +71,14 @@ function OrdersPage() {
 
   return (
     <section className="container-page py-10 md:py-14">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
+        <div className="min-w-0">
           <div className="text-xs uppercase tracking-widest text-gold">{t("حسابي", "My account")}</div>
-          <h1 className="mt-2 font-display text-4xl">{t("طلباتي", "My orders")}</h1>
-          <p className="mt-2 text-sm text-muted-foreground" dir="ltr">{user.email}</p>
+          <h1 className="mt-2 truncate font-display text-4xl">{t("طلباتي", "My orders")}</h1>
+          <p className="mt-2 break-all text-sm text-muted-foreground" dir="ltr">{user.email}</p>
         </div>
-        <button onClick={signOut} className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm hover:bg-card">
-          <LogOut className="h-4 w-4" /> {t("تسجيل الخروج", "Sign out")}
+        <button onClick={signOut} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full border border-border px-4 py-2.5 text-sm hover:bg-card sm:px-5">
+          <LogOut className="h-4 w-4 shrink-0" /> {t("تسجيل الخروج", "Sign out")}
         </button>
       </div>
 

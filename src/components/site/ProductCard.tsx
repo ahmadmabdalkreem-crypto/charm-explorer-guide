@@ -92,21 +92,21 @@ export function ProductCard({ product }: { product: ProductDTO }) {
           onClick={onWish}
           disabled={wishBusy}
           aria-pressed={isSaved}
-          className={`absolute bottom-3 end-3 grid h-9 w-9 place-items-center rounded-full backdrop-blur transition disabled:opacity-60 ${isSaved ? "bg-gold text-gold-foreground hover:bg-gold/90" : "bg-background/80 hover:bg-background"}`}
+          className={`absolute bottom-3 end-3 grid h-11 w-11 place-items-center rounded-full backdrop-blur transition disabled:opacity-60 ${isSaved ? "bg-gold text-gold-foreground hover:bg-gold/90" : "bg-background/80 hover:bg-background"}`}
           aria-label={isSaved ? t("إزالة من المفضلة", "Remove from wishlist") : t("أضف للمفضلة", "Add to wishlist")}
         >
           <Heart className={"h-4 w-4 " + (isSaved ? "fill-current" : "")} />
         </button>
       </div>
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
         <div className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
           {lang === "ar" ? product.brand_name_ar : product.brand_name_en}
         </div>
         <h3 className="mt-1 text-sm font-semibold leading-snug">
           {lang === "ar" ? product.name_ar : product.name_en}
         </h3>
-        <div className="mt-3 flex items-end justify-between gap-2">
-          <div>
+        <div className="mt-3 flex flex-1 flex-col justify-end gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-wrap items-baseline gap-x-2">
             <div className="text-base font-bold text-foreground">{formatKWD(product.price_fils, lang)}</div>
             {product.compare_at_fils && (
               <div className="text-xs text-muted-foreground line-through">
@@ -116,7 +116,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
           </div>
           <button
             onClick={onAdd}
-            className="inline-flex items-center gap-1 rounded-lg bg-foreground px-3 py-2 text-xs font-semibold text-background transition hover:bg-gold hover:text-gold-foreground"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-lg bg-foreground px-3 py-2 text-xs font-semibold text-background transition hover:bg-gold hover:text-gold-foreground sm:w-auto"
           >
             <Plus className="h-3.5 w-3.5" />
             {t("أضف", "Add")}

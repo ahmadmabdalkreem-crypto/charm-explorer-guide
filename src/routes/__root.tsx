@@ -125,6 +125,7 @@ function RootComponent() {
             <Outlet />
           </main>
           <Footer />
+          <div className="h-[calc(5rem+env(safe-area-inset-bottom))] lg:hidden" aria-hidden="true" />
         </div>
         <Toaster theme="dark" position="top-center" richColors />
       </LangProvider>

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ShoppingCart, Heart, Search, User, LayoutDashboard } from "lucide-react";
+import { Home, ShoppingBag, ShoppingCart, Heart, Search, User, LayoutDashboard, type LucideIcon } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { getCart, getWishlist } from "@/lib/cart.functions";
@@ -43,66 +43,69 @@ export function Header() {
   const wishCount = wishlist?.length ?? 0;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur">
-      <div className="border-b border-border/40 bg-card/40 text-xs text-muted-foreground">
-        <div className="container-page flex items-center justify-between py-2">
-          <span>{t("توصيل مجاني للطلبات بقيمة 20 د.ك أو أكثر", "Free delivery on orders over 20 KWD")}</span>
-          <span className="hidden md:inline">{t("مرحبًا بك في الروضتين — مياه طبيعية نقية من قلب الكويت", "Welcome to Rawdatain — pure natural water from the heart of Kuwait")}</span>
-        </div>
-      </div>
-      <div className="container-page flex items-center justify-between py-4 gap-4">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="grid h-10 w-10 place-items-center rounded-md bg-gold text-gold-foreground font-bold">R</div>
-          <div className="leading-tight">
-            <div className="font-display text-lg font-bold">{t("الروضتين", "Rawdatain")}</div>
-            <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{t("منذ 1980", "Since 1980")}</div>
+    <>
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur">
+        <div className="border-b border-border/40 bg-card/40 text-xs text-muted-foreground">
+          <div className="container-page flex items-center justify-center py-2 text-center sm:justify-between">
+            <span>{t("توصيل مجاني للطلبات بقيمة 20 د.ك أو أكثر", "Free delivery on orders over 20 KWD")}</span>
+            <span className="hidden md:inline">{t("مرحبًا بك في الروضتين — مياه طبيعية نقية من قلب الكويت", "Welcome to Rawdatain — pure natural water from the heart of Kuwait")}</span>
           </div>
-        </Link>
-
-        <nav className="hidden lg:flex items-center gap-1"><Navigation /></nav>
-
-        <div className="flex items-center gap-0.5 sm:gap-2">
-          <button
-            onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-            className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-md border border-border px-2 text-xs font-medium transition hover:bg-card sm:px-2.5"
-            aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
-          >
-            <span className="sm:hidden">{lang === "ar" ? "EN" : "ع"}</span>
-            <span className="hidden sm:inline-flex items-center gap-1">
-              <span className={lang === "en" ? "rounded bg-foreground px-1.5 text-background" : ""}>EN</span>
-              <span className="text-muted-foreground">·</span>
-              <span className={lang === "ar" ? "rounded bg-foreground px-1.5 text-background" : ""}>عربي</span>
-            </span>
-          </button>
-          <Link to="/products" className="p-2 hover:bg-card rounded-md" aria-label={t("بحث", "Search")}><Search className="h-5 w-5" /></Link>
-          <Link to={user ? "/wishlist" : "/auth"} className="relative p-2 hover:bg-card rounded-md" aria-label={t("المفضلة", "Wishlist")}>
-            <Heart className="h-5 w-5" />
-            {wishCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{wishCount}</span>}
-          </Link>
-          <Link to={user ? "/cart" : "/auth"} className="relative p-2 hover:bg-card rounded-md" aria-label={t("السلة", "Cart")}>
-            <ShoppingCart className="h-5 w-5" />
-            {cartCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{cartCount}</span>}
-          </Link>
-          {isAdmin && <Link to="/admin" className="p-2 hover:bg-card rounded-md" aria-label="Admin"><LayoutDashboard className="h-5 w-5 text-gold" /></Link>}
-          <Link to={user ? "/orders" : "/auth"} className="rounded-md p-2 hover:bg-card" aria-label={user ? t("طلباتي", "My orders") : t("حسابي", "Account")}><User className="h-5 w-5" /></Link>
         </div>
-      </div>
-      <div className="lg:hidden border-t border-border/40">
-        <div className="container-page flex items-center gap-1 overflow-x-auto py-2 no-scrollbar"><Navigation mobile /></div>
-      </div>
-    </header>
+        <div className="container-page flex items-center justify-between gap-2 py-3 sm:gap-4 sm:py-4">
+          <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2" aria-label={t("الروضتين — الرئيسية", "Rawdatain — Home")}>
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-gold font-bold text-gold-foreground">R</div>
+            <div className="min-w-0 leading-tight">
+              <div className="truncate font-display text-lg font-bold">{t("الروضتين", "Rawdatain")}</div>
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{t("منذ 1980", "Since 1980")}</div>
+            </div>
+          </Link>
+
+          <nav className="hidden items-center gap-1 lg:flex" aria-label={t("التنقل الرئيسي", "Main navigation")}><Navigation /></nav>
+
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+            <button
+              onClick={() => setLang(lang === "ar" ? "en" : "ar")}
+              className="inline-flex h-11 min-w-11 items-center justify-center gap-1 rounded-md border border-border px-2 text-xs font-medium transition hover:bg-card sm:px-2.5"
+              aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
+            >
+              <span className="sm:hidden">{lang === "ar" ? "EN" : "ع"}</span>
+              <span className="hidden items-center gap-1 sm:inline-flex">
+                <span className={lang === "en" ? "rounded bg-foreground px-1.5 text-background" : ""}>EN</span>
+                <span className="text-muted-foreground">·</span>
+                <span className={lang === "ar" ? "rounded bg-foreground px-1.5 text-background" : ""}>عربي</span>
+              </span>
+            </button>
+            <Link to="/products" className="grid h-11 w-11 place-items-center rounded-md hover:bg-card" aria-label={t("بحث", "Search")}><Search className="h-5 w-5" /></Link>
+            <Link to={user ? "/wishlist" : "/auth"} className="relative hidden h-11 w-11 place-items-center rounded-md hover:bg-card sm:grid" aria-label={t("المفضلة", "Wishlist")}>
+              <Heart className="h-5 w-5" />
+              {wishCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{wishCount}</span>}
+            </Link>
+            <Link to={user ? "/cart" : "/auth"} className="relative hidden h-11 w-11 place-items-center rounded-md hover:bg-card sm:grid" aria-label={t("السلة", "Cart")}>
+              <ShoppingCart className="h-5 w-5" />
+              {cartCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{cartCount}</span>}
+            </Link>
+            {isAdmin && <Link to="/admin" className="grid h-11 w-11 place-items-center rounded-md hover:bg-card" aria-label={t("لوحة الإدارة", "Admin dashboard")}><LayoutDashboard className="h-5 w-5 text-gold" /></Link>}
+            <Link to={user ? "/orders" : "/auth"} className="hidden h-11 w-11 place-items-center rounded-md hover:bg-card sm:grid" aria-label={user ? t("طلباتي", "My orders") : t("حسابي", "Account")}><User className="h-5 w-5" /></Link>
+          </div>
+        </div>
+        <div className="border-t border-border/40 lg:hidden">
+          <div className="container-page flex items-center gap-1 overflow-x-auto py-2 no-scrollbar"><Navigation mobile /></div>
+        </div>
+      </header>
+      <MobileBottomNav cartCount={cartCount} wishCount={wishCount} signedIn={!!user} />
+    </>
   );
 }
 
 function Navigation({ mobile = false }: { mobile?: boolean }) {
   const { t } = useLang();
   const className = mobile
-    ? "whitespace-nowrap px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground"
-    : "px-3 py-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-card/60 transition";
+    ? "inline-flex min-h-10 items-center whitespace-nowrap rounded-md px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
+    : "rounded-md px-3 py-2 text-sm text-muted-foreground transition hover:bg-card/60 hover:text-foreground";
   const activeProps = {
     className: mobile
-      ? "whitespace-nowrap px-3 py-1.5 rounded-md text-xs bg-card text-foreground"
-      : "px-3 py-2 rounded-md text-sm bg-card text-foreground",
+      ? "inline-flex min-h-10 items-center whitespace-nowrap rounded-md bg-card px-3 py-1.5 text-xs text-foreground"
+      : "rounded-md bg-card px-3 py-2 text-sm text-foreground",
   };
   return (
     <>
@@ -112,5 +115,39 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
       ))}
       <Link to="/products" className={className} activeProps={activeProps}>{t("كل المنتجات", "All Products")}</Link>
     </>
+  );
+}
+
+type MobilePath = "/" | "/products" | "/wishlist" | "/cart" | "/orders" | "/auth";
+
+function MobileBottomNav({ cartCount, wishCount, signedIn }: { cartCount: number; wishCount: number; signedIn: boolean }) {
+  const { t } = useLang();
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden" aria-label={t("تنقل الهاتف", "Mobile navigation")}>
+      <div className="grid grid-cols-5">
+        <MobileNavItem to="/" icon={Home} label={t("الرئيسية", "Home")} exact />
+        <MobileNavItem to="/products" icon={ShoppingBag} label={t("تسوّق", "Shop")} />
+        <MobileNavItem to={signedIn ? "/wishlist" : "/auth"} icon={Heart} label={t("المفضلة", "Saved")} badge={wishCount} />
+        <MobileNavItem to={signedIn ? "/cart" : "/auth"} icon={ShoppingCart} label={t("السلة", "Cart")} badge={cartCount} />
+        <MobileNavItem to={signedIn ? "/orders" : "/auth"} icon={User} label={signedIn ? t("طلباتي", "Orders") : t("دخول", "Sign in")} />
+      </div>
+    </nav>
+  );
+}
+
+function MobileNavItem({ to, icon: Icon, label, badge = 0, exact = false }: { to: MobilePath; icon: LucideIcon; label: string; badge?: number; exact?: boolean }) {
+  return (
+    <Link
+      to={to}
+      activeOptions={{ exact }}
+      className="relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] text-muted-foreground transition active:bg-card"
+      activeProps={{ className: "relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] text-gold transition active:bg-card" }}
+    >
+      <span className="relative grid h-7 w-9 place-items-center">
+        <Icon className="h-5 w-5" />
+        {badge > 0 && <span className="absolute -top-1 -end-1 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[9px] font-bold text-gold-foreground">{badge}</span>}
+      </span>
+      <span className="max-w-full truncate">{label}</span>
+    </Link>
   );
 }

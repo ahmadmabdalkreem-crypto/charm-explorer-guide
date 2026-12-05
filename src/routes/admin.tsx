@@ -114,15 +114,15 @@ function AdminDashboard() {
 
   return (
     <div className="container-page py-8">
-      <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold">{t("لوحة الإدارة", "Admin Dashboard")}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
+      <div className="mb-8 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 sm:flex sm:flex-wrap sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="truncate font-display text-3xl font-bold">{t("لوحة الإدارة", "Admin Dashboard")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             {t("إدارة الطلبات والعملاء والمنتجات والعلامات التجارية", "Manage orders, customers, products and brands")}
           </p>
         </div>
-        <Button variant="outline" onClick={signOut} className="gap-2">
-          <LogOut className="h-4 w-4" /> {t("خروج", "Sign out")}
+        <Button variant="outline" onClick={signOut} className="min-h-11 shrink-0 gap-2 self-start">
+          <LogOut className="h-4 w-4 shrink-0" /> {t("خروج", "Sign out")}
         </Button>
       </div>
 

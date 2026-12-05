@@ -67,47 +67,51 @@ function CartPage() {
         <div className="mt-8 grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2 space-y-3">
             {cart.map((l) => (
-              <div key={l.id} className="flex items-center gap-4 rounded-2xl border border-border/60 bg-card/40 p-4">
-                <Link to="/products/$slug" params={{ slug: l.product.slug }} className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-background">
-                  <img src={img(l.product.image_key)} alt="" className="h-full w-full object-cover" width={80} height={80} />
+              <div key={l.id} className="grid grid-cols-[5rem_minmax(0,1fr)_2.75rem] items-center gap-3 rounded-2xl border border-border/60 bg-card/40 p-4">
+                <Link to="/products/$slug" params={{ slug: l.product.slug }} className="row-span-2 h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-background">
+                  <img src={img(l.product.image_key)} alt={lang === "ar" ? l.product.name_ar : l.product.name_en} className="h-full w-full object-cover" width={80} height={80} />
                 </Link>
-                <div className="flex-1 min-w-0">
-                  <Link to="/products/$slug" params={{ slug: l.product.slug }} className="font-semibold hover:text-gold">
+                <div className="min-w-0">
+                  <Link to="/products/$slug" params={{ slug: l.product.slug }} className="block text-sm font-semibold leading-6 hover:text-gold">
                     {lang === "ar" ? l.product.name_ar : l.product.name_en}
                   </Link>
-                  <div className="text-xs text-muted-foreground">{lang === "ar" ? l.product.size_ar : l.product.size_en}</div>
-                  <div className="mt-1 text-sm">{formatKWD(l.product.price_fils, lang)}</div>
-                </div>
-                <div className="inline-flex items-center rounded-full border border-border">
-                  <button
-                    onClick={async () => {
-                      if (l.quantity <= 1) return;
-                      await updFn({ data: { id: l.id, quantity: l.quantity - 1 } });
-                      qc.invalidateQueries({ queryKey: ["cart"] });
-                    }}
-                    className="px-3 py-1.5"
-                    aria-label={t("تقليل الكمية", "Decrease quantity")}
-                  >−</button>
-                  <span className="w-8 text-center text-sm">{l.quantity}</span>
-                  <button
-                    onClick={async () => {
-                      await updFn({ data: { id: l.id, quantity: l.quantity + 1 } });
-                      qc.invalidateQueries({ queryKey: ["cart"] });
-                    }}
-                    className="px-3 py-1.5"
-                    aria-label={t("زيادة الكمية", "Increase quantity")}
-                  >+</button>
+                  <div className="mt-0.5 text-xs text-muted-foreground">{lang === "ar" ? l.product.size_ar : l.product.size_en}</div>
+                  <div className="mt-1 text-sm font-semibold">{formatKWD(l.product.price_fils, lang)}</div>
                 </div>
                 <button
                   onClick={async () => {
                     await rmFn({ data: { id: l.id } });
                     qc.invalidateQueries({ queryKey: ["cart"] });
                   }}
-                  className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
+                  className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
                   aria-label={t("حذف", "Remove")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
+                <div className="col-span-2 col-start-2 flex items-center justify-between gap-3">
+                  <div className="inline-flex items-center rounded-full border border-border">
+                    <button
+                      disabled={l.quantity <= 1}
+                      onClick={async () => {
+                        if (l.quantity <= 1) return;
+                        await updFn({ data: { id: l.id, quantity: l.quantity - 1 } });
+                        qc.invalidateQueries({ queryKey: ["cart"] });
+                      }}
+                      className="grid h-11 w-11 place-items-center disabled:opacity-40"
+                      aria-label={t("تقليل الكمية", "Decrease quantity")}
+                    >−</button>
+                    <span className="w-7 text-center text-sm" aria-live="polite">{l.quantity}</span>
+                    <button
+                      onClick={async () => {
+                        await updFn({ data: { id: l.id, quantity: l.quantity + 1 } });
+                        qc.invalidateQueries({ queryKey: ["cart"] });
+                      }}
+                      className="grid h-11 w-11 place-items-center"
+                      aria-label={t("زيادة الكمية", "Increase quantity")}
+                    >+</button>
+                  </div>
+                  <span className="text-xs text-muted-foreground">{formatKWD(l.product.price_fils * l.quantity, lang)}</span>
+                </div>
               </div>
             ))}
           </div>
