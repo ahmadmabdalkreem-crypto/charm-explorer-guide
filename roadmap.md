@@ -12,3 +12,6 @@
 - [x] Add admin order search and payment filters while preserving manual KNET confirmation.
 - [x] Improve mobile navigation, language switching, and account access.
 - [x] Verify the enhanced storefront and admin flows end to end.
+- [x] Show saved wishlist state on product cards and product details with clear toggle feedback.
+- [x] Improve the wishlist page with saved-product counts, cart actions, and reliable removal.
+- [x] Verify wishlist persistence, cart addition, and removal with a signed-in shopper.

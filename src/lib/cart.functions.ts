@@ -113,16 +113,25 @@ export const toggleWishlist = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ product_id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: existing } = await context.supabase
+    const { data: existing, error: lookupError } = await context.supabase
       .from("wishlist_items")
       .select("id")
       .eq("user_id", context.userId)
       .eq("product_id", data.product_id)
       .maybeSingle();
+    if (lookupError) throw new Error(lookupError.message);
     if (existing) {
-      await context.supabase.from("wishlist_items").delete().eq("id", existing.id);
+      const { error } = await context.supabase
+        .from("wishlist_items")
+        .delete()
+        .eq("id", existing.id)
+        .eq("user_id", context.userId);
+      if (error) throw new Error(error.message);
       return { in: false };
     }
-    await context.supabase.from("wishlist_items").insert({ user_id: context.userId, product_id: data.product_id });
+    const { error } = await context.supabase
+      .from("wishlist_items")
+      .insert({ user_id: context.userId, product_id: data.product_id });
+    if (error) throw new Error(error.message);
     return { in: true };
   });

@@ -1,11 +1,11 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useSuspenseQuery, queryOptions, useQueryClient } from "@tanstack/react-query";
+import { useSuspenseQuery, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Heart, ShoppingCart, ShieldCheck, Recycle, Truck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { getProduct, listProducts } from "@/lib/catalog.functions";
-import { addToCart, toggleWishlist } from "@/lib/cart.functions";
+import { addToCart, getWishlist, toggleWishlist } from "@/lib/cart.functions";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
@@ -57,7 +57,14 @@ function ProductPage() {
   const listProductsFn = useServerFn(listProducts);
   const addFn = useServerFn(addToCart);
   const wishFn = useServerFn(toggleWishlist);
+  const getWishlistFn = useServerFn(getWishlist);
   const [qty, setQty] = useState(1);
+  const [wishBusy, setWishBusy] = useState(false);
+  const { data: wishlist = [] } = useQuery({
+    queryKey: ["wishlist", user?.id ?? "anon"],
+    queryFn: () => getWishlistFn(),
+    enabled: !!user,
+  });
 
   const { data: product } = useSuspenseQuery({ ...productQO(slug), queryFn: () => getProductFn({ data: { slug } }) });
   if (!product) return null;
@@ -66,6 +73,7 @@ function ProductPage() {
     queryFn: () => listProductsFn({ data: { brand: product.brand_slug, limit: 4 } }),
   });
 
+  const isSaved = wishlist.some((item) => item.product_id === product.id);
   const discount = product.compare_at_fils
     ? Math.round((1 - product.price_fils / product.compare_at_fils) * 100)
     : 0;
@@ -85,14 +93,19 @@ function ProductPage() {
   }
   async function onWish() {
     if (!user) {
-      toast(t("سجّل دخولك لحفظ المفضلة", "Sign in to save wishlist"));
+      toast(t("سجّل دخولك لحفظ المنتج في المفضلة", "Sign in to save this product to your wishlist"));
       return;
     }
+    if (wishBusy) return;
+    setWishBusy(true);
     try {
-      await wishFn({ data: { product_id: product!.id } });
-      qc.invalidateQueries({ queryKey: ["wishlist"] });
+      const result = await wishFn({ data: { product_id: product!.id } });
+      await qc.invalidateQueries({ queryKey: ["wishlist"] });
+      toast.success(result.in ? t("تم الحفظ في المفضلة", "Saved to your wishlist") : t("تمت الإزالة من المفضلة", "Removed from your wishlist"));
     } catch (e: any) {
       toast.error(e.message);
+    } finally {
+      setWishBusy(false);
     }
   }
 
@@ -165,10 +178,12 @@ function ProductPage() {
               </button>
               <button
                 onClick={onWish}
-                className="grid h-12 w-12 place-items-center rounded-full border border-border hover:bg-card"
-                aria-label={t("أضف للمفضلة", "Add to wishlist")}
+                disabled={wishBusy}
+                aria-pressed={isSaved}
+                className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border transition disabled:opacity-60 ${isSaved ? "border-gold bg-gold text-gold-foreground" : "border-border hover:bg-card"}`}
+                aria-label={isSaved ? t("إزالة من المفضلة", "Remove from wishlist") : t("أضف للمفضلة", "Add to wishlist")}
               >
-                <Heart className="h-5 w-5" />
+                <Heart className={"h-5 w-5 " + (isSaved ? "fill-current" : "")} />
               </button>
             </div>
 
