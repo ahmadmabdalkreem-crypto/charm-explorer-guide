@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { paymentStatusSchema } from "@/lib/order-payment";
 import { productPriceFilsSchema } from "@/lib/product-validation";
+import { safeActionError } from "@/lib/safe-error";
 
 async function ensureAdmin(context: any) {
   const { data, error } = await context.supabase
@@ -84,7 +85,7 @@ export const upsertBrand = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ensureAdmin(context);
     const { error } = await context.supabase.from("brands").upsert(data);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to save brand. Check the details and try again.");
     return { ok: true };
   });
 

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { safeActionError } from "@/lib/safe-error";
 
 export type CartLineDTO = {
   id: string;
@@ -52,12 +53,12 @@ export const addToCart = createServerFn({ method: "POST" })
         .from("cart_items")
         .update({ quantity: existing.quantity + data.quantity, updated_at: new Date().toISOString() })
         .eq("id", existing.id);
-      if (error) throw new Error(error.message);
+      if (error) throw safeActionError(error, "Unable to update your cart. Please try again.");
     } else {
       const { error } = await context.supabase
         .from("cart_items")
         .insert({ user_id: context.userId, product_id: data.product_id, quantity: data.quantity });
-      if (error) throw new Error(error.message);
+      if (error) throw safeActionError(error, "Unable to add this product to your cart. Please try again.");
     }
     return { ok: true };
   });
