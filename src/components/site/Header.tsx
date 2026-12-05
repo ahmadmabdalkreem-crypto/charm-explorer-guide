@@ -61,15 +61,18 @@ export function Header() {
 
         <nav className="hidden lg:flex items-center gap-1"><Navigation /></nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-0.5 sm:gap-2">
           <button
             onClick={() => setLang(lang === "ar" ? "en" : "ar")}
-            className="hidden sm:inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-card transition"
-            aria-label="Toggle language"
+            className="inline-flex h-9 min-w-9 items-center justify-center gap-1 rounded-md border border-border px-2 text-xs font-medium transition hover:bg-card sm:px-2.5"
+            aria-label={lang === "ar" ? "Switch to English" : "التبديل إلى العربية"}
           >
-            <span className={lang === "en" ? "bg-foreground text-background px-1.5 rounded" : ""}>EN</span>
-            <span className="text-muted-foreground">·</span>
-            <span className={lang === "ar" ? "bg-foreground text-background px-1.5 rounded" : ""}>عربي</span>
+            <span className="sm:hidden">{lang === "ar" ? "EN" : "ع"}</span>
+            <span className="hidden sm:inline-flex items-center gap-1">
+              <span className={lang === "en" ? "rounded bg-foreground px-1.5 text-background" : ""}>EN</span>
+              <span className="text-muted-foreground">·</span>
+              <span className={lang === "ar" ? "rounded bg-foreground px-1.5 text-background" : ""}>عربي</span>
+            </span>
           </button>
           <Link to="/products" className="p-2 hover:bg-card rounded-md" aria-label={t("بحث", "Search")}><Search className="h-5 w-5" /></Link>
           <Link to={user ? "/wishlist" : "/auth"} className="relative p-2 hover:bg-card rounded-md" aria-label={t("المفضلة", "Wishlist")}>
@@ -81,7 +84,7 @@ export function Header() {
             {cartCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{cartCount}</span>}
           </Link>
           {isAdmin && <Link to="/admin" className="p-2 hover:bg-card rounded-md" aria-label="Admin"><LayoutDashboard className="h-5 w-5 text-gold" /></Link>}
-          <Link to="/auth" className="p-2 hover:bg-card rounded-md" aria-label={t("حسابي", "Account")}><User className="h-5 w-5" /></Link>
+          <Link to={user ? "/orders" : "/auth"} className="rounded-md p-2 hover:bg-card" aria-label={user ? t("طلباتي", "My orders") : t("حسابي", "Account")}><User className="h-5 w-5" /></Link>
         </div>
       </div>
       <div className="lg:hidden border-t border-border/40">

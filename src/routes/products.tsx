@@ -1,11 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { useMemo, useState } from "react";
+import { Search, X } from "lucide-react";
 import { z } from "zod";
 import { listBrands, listProducts } from "@/lib/catalog.functions";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useLang } from "@/lib/i18n";
 import productsHero from "@/assets/products-hero.jpg";
+import { filterAndSortProducts, type CatalogSort } from "@/lib/catalog-view";
 
 const brandsQO = queryOptions({ queryKey: ["brands"], queryFn: () => listBrands() });
 const productsQO = (brand?: string) =>
@@ -42,11 +45,15 @@ function ProductsPage() {
   const { brand } = Route.useSearch();
   const listBrandsFn = useServerFn(listBrands);
   const listProductsFn = useServerFn(listProducts);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<CatalogSort>("featured");
   const { data: brands } = useSuspenseQuery({ ...brandsQO, queryFn: () => listBrandsFn() });
   const { data: products } = useSuspenseQuery({
     ...productsQO(brand),
     queryFn: () => listProductsFn({ data: brand ? { brand } : {} }),
   });
+  const visibleProducts = useMemo(() => filterAndSortProducts(products, query, sort), [products, query, sort]);
+  const hasFilters = Boolean(query.trim()) || sort !== "featured";
 
   return (
     <>
@@ -91,14 +98,42 @@ function ProductsPage() {
             </Link>
           ))}
         </div>
-        <div className="mb-6 text-sm text-muted-foreground">
-          {products.length} {t("منتج", "products")}
+        <div className="mb-6 grid gap-3 md:grid-cols-[1fr_220px]">
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("ابحث بالمنتج أو العلامة أو الحجم…", "Search by product, brand, or size…")}
+              aria-label={t("البحث في المنتجات", "Search products")}
+              className="w-full rounded-xl border border-border bg-card/40 py-3 pe-11 ps-11 text-sm outline-none transition placeholder:text-muted-foreground focus:border-gold"
+            />
+            {query && <button type="button" onClick={() => setQuery("")} aria-label={t("مسح البحث", "Clear search")} className="absolute end-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"><X className="h-4 w-4" /></button>}
+          </div>
+          <select value={sort} onChange={(event) => setSort(event.target.value as CatalogSort)} aria-label={t("ترتيب المنتجات", "Sort products")} className="rounded-xl border border-border bg-card/40 px-4 py-3 text-sm outline-none focus:border-gold">
+            <option value="featured">{t("الترتيب: المقترح", "Sort: Featured")}</option>
+            <option value="price-asc">{t("السعر: من الأقل", "Price: Low to high")}</option>
+            <option value="price-desc">{t("السعر: من الأعلى", "Price: High to low")}</option>
+            <option value="name">{t("الاسم: أبجدي", "Name: Alphabetical")}</option>
+          </select>
         </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-          {products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
+        <div className="mb-6 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+          <span>{visibleProducts.length} {t("منتج", "products")}{visibleProducts.length !== products.length && ` ${t("من أصل", "of")} ${products.length}`}</span>
+          {hasFilters && <button type="button" onClick={() => { setQuery(""); setSort("featured"); }} className="text-xs text-gold hover:underline">{t("إعادة ضبط النتائج", "Reset results")}</button>}
         </div>
+        {visibleProducts.length ? (
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+            {visibleProducts.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-border/60 bg-card/40 px-6 py-16 text-center">
+            <Search className="mx-auto h-9 w-9 text-gold" />
+            <h2 className="mt-4 text-2xl">{t("لا توجد نتائج مطابقة", "No matching products")}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{t("جرّب اسماً أو حجماً مختلفاً، أو امسح البحث لعرض كل المنتجات.", "Try another name or size, or clear search to see all products.")}</p>
+            <button type="button" onClick={() => { setQuery(""); setSort("featured"); }} className="mt-6 rounded-full border border-gold/50 px-6 py-2.5 text-sm text-gold hover:bg-gold/10">{t("عرض كل المنتجات", "Show all products")}</button>
+          </div>
+        )}
       </section>
     </>
   );

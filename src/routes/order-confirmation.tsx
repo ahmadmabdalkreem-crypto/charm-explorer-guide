@@ -99,6 +99,7 @@ function OrderConfirmationPage() {
 
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link to="/products" className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-gold-foreground">{t("متابعة التسوق", "Continue shopping")} <ArrowLeft className={"h-4 w-4 " + (lang === "en" ? "rotate-180" : "")} /></Link>
+          <Link to="/orders" className="inline-flex items-center gap-2 rounded-full border border-gold/40 px-6 py-2.5 text-sm text-gold hover:bg-gold/10">{t("كل طلباتي", "All my orders")}</Link>
           <Link to="/" className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-2.5 text-sm hover:bg-card">{t("الرئيسية", "Home")}</Link>
         </div>
       </div>

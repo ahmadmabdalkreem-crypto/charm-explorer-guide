@@ -3,13 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Package, Tag, ShoppingCart, Heart, Plus, Pencil, Trash2, LogOut, ShoppingBag, Users, DollarSign, RefreshCw } from "lucide-react";
+import { Package, Tag, ShoppingCart, Heart, Plus, Pencil, Trash2, LogOut, ShoppingBag, Users, DollarSign, RefreshCw, Search } from "lucide-react";
 import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import type { OrderDTO, OrderStatus } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
-import { countsTowardSales, type PaymentStatus } from "@/lib/order-payment";
+import { countsTowardSales, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
 import { listBrands, listProducts, type BrandDTO, type ProductDTO } from "@/lib/catalog.functions";
 import {
   checkIsAdmin,
@@ -268,23 +268,59 @@ function OverviewPanel({ orders, loading }: { orders: OrderDTO[]; loading: boole
 function OrdersPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean }) {
   const { t } = useLang();
   const [filter, setFilter] = useState<OrderStatus | "all">("all");
-  const filtered = filter === "all" ? orders : orders.filter((order) => order.status === filter);
+  const [query, setQuery] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | "all">("all");
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | "all">("all");
+  const filtered = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase("ar");
+    return orders.filter((order) => {
+      if (filter !== "all" && order.status !== filter) return false;
+      if (paymentMethod !== "all" && order.payment_method !== paymentMethod) return false;
+      if (paymentStatus !== "all" && order.payment_status !== paymentStatus) return false;
+      if (!normalizedQuery) return true;
+      return [order.order_number, order.customer_name, order.phone, order.area]
+        .some((value) => value.toLocaleLowerCase("ar").includes(normalizedQuery));
+    });
+  }, [orders, filter, query, paymentMethod, paymentStatus]);
+  const hasFilters = filter !== "all" || Boolean(query) || paymentMethod !== "all" || paymentStatus !== "all";
+  const resetFilters = () => { setFilter("all"); setQuery(""); setPaymentMethod("all"); setPaymentStatus("all"); };
+
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
-        {(["all", "new", "processing", "delivered", "cancelled"] as const).map((status) => (
-          <Button key={status} size="sm" variant={filter === status ? "default" : "outline"} onClick={() => setFilter(status)}>
-            {status === "all" ? t("الكل", "All") : t(STATUS_LABELS[status].ar, STATUS_LABELS[status].en)}
-          </Button>
-        ))}
-        <span className="ms-auto text-xs text-muted-foreground">{filtered.length} {t("طلب", "orders")}</span>
+      <div className="space-y-4 border-b border-border p-4">
+        <div className="grid gap-3 lg:grid-cols-[1fr_180px_180px]">
+          <div className="relative">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("رقم الطلب، العميل، الهاتف أو المنطقة…", "Order, customer, phone, or area…")} aria-label={t("البحث في الطلبات", "Search orders")} className="ps-10" />
+          </div>
+          <select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod | "all")} aria-label={t("تصفية حسب طريقة الدفع", "Filter by payment method")} className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-gold">
+            <option value="all">{t("كل طرق الدفع", "All payment methods")}</option>
+            <option value="knet">KNET</option>
+            <option value="cod">{t("الدفع عند الاستلام", "Cash on delivery")}</option>
+          </select>
+          <select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value as PaymentStatus | "all")} aria-label={t("تصفية حسب حالة الدفع", "Filter by payment status")} className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-gold">
+            <option value="all">{t("كل حالات الدفع", "All payment statuses")}</option>
+            <option value="pending">{t("بانتظار الدفع", "Payment pending")}</option>
+            <option value="paid">{t("تم الدفع", "Paid")}</option>
+            <option value="failed">{t("فشل الدفع", "Payment failed")}</option>
+          </select>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(["all", "new", "processing", "delivered", "cancelled"] as const).map((status) => (
+            <Button key={status} size="sm" variant={filter === status ? "default" : "outline"} onClick={() => setFilter(status)}>
+              {status === "all" ? t("كل الحالات", "All statuses") : t(STATUS_LABELS[status].ar, STATUS_LABELS[status].en)}
+            </Button>
+          ))}
+          <span className="ms-auto text-xs text-muted-foreground">{filtered.length} {t("من", "of")} {orders.length} {t("طلب", "orders")}</span>
+          {hasFilters && <Button size="sm" variant="ghost" onClick={resetFilters} className="text-gold">{t("مسح الفلاتر", "Clear filters")}</Button>}
+        </div>
       </div>
-      {loading ? <div className="p-10 text-center text-muted-foreground">{t("جارٍ التحميل…", "Loading…")}</div> : <OrdersTable orders={filtered} />}
+      {loading ? <div className="p-10 text-center text-muted-foreground">{t("جارٍ التحميل…", "Loading…")}</div> : <OrdersTable orders={filtered} emptyMessage={orders.length ? t("لا توجد طلبات مطابقة لهذه الفلاتر", "No orders match these filters") : t("لا توجد طلبات بعد", "No orders yet")} />}
     </Card>
   );
 }
 
-function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?: boolean }) {
+function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderDTO[]; compact?: boolean; emptyMessage?: string }) {
   const { t, lang } = useLang();
   const qc = useQueryClient();
   const updateFn = useServerFn(updateOrderStatus);
@@ -381,7 +417,7 @@ function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?
               </tr>
             );
           })}
-          {!orders.length && <tr><td colSpan={compact ? 7 : 9} className="p-10 text-center text-muted-foreground">{t("لا توجد طلبات بعد", "No orders yet")}</td></tr>}
+          {!orders.length && <tr><td colSpan={compact ? 7 : 9} className="p-10 text-center text-muted-foreground">{emptyMessage ?? t("لا توجد طلبات بعد", "No orders yet")}</td></tr>}
         </tbody>
       </table>
     </div>

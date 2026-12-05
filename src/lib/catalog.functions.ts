@@ -48,6 +48,7 @@ export type ProductDTO = {
   price_fils: number;
   compare_at_fils: number | null;
   image_key: string;
+  sort_order: number;
   is_featured: boolean;
   is_bestseller: boolean;
 };
@@ -92,6 +93,7 @@ async function mapProducts(rows: any[]): Promise<ProductDTO[]> {
     price_fils: r.price_fils,
     compare_at_fils: r.compare_at_fils,
     image_key: r.image_key,
+    sort_order: r.sort_order,
     is_featured: r.is_featured,
     is_bestseller: r.is_bestseller,
   }));

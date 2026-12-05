@@ -7,3 +7,8 @@
 - [x] Confirm no real record export exists in the archive; retain all current Cloud records and do not import demo fixtures.
 - [x] Enable KNET checkout as a pending-payment order while preserving cash on delivery.
 - [x] Add admin payment confirmation and verify KNET and cash orders end to end.
+- [x] Add fast catalog search, sorting, and clearer empty states.
+- [x] Add a customer order-history page with live order and payment status.
+- [x] Add admin order search and payment filters while preserving manual KNET confirmation.
+- [x] Improve mobile navigation, language switching, and account access.
+- [x] Verify the enhanced storefront and admin flows end to end.
