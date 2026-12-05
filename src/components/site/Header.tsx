@@ -7,6 +7,14 @@ import { useAuth } from "@/hooks/use-auth";
 import { getCart, getWishlist } from "@/lib/cart.functions";
 import { checkIsAdmin } from "@/lib/admin.functions";
 
+const BRAND_LINKS = [
+  { slug: "rawdatain", ar: "الروضتين", en: "Rawdatain" },
+  { slug: "abyar", ar: "أبيار", en: "Abyar" },
+  { slug: "watani", ar: "وطني", en: "Watani" },
+  { slug: "bloom", ar: "بلوم", en: "Bloom" },
+  { slug: "bared", ar: "مشروب بارد", en: "Bared" },
+] as const;
+
 export function Header() {
   const { lang, setLang, t } = useLang();
   const { user } = useAuth();
@@ -34,16 +42,6 @@ export function Header() {
   const cartCount = cart?.reduce((n, l) => n + l.quantity, 0) ?? 0;
   const wishCount = wishlist?.length ?? 0;
 
-  const navLinks = [
-    { to: "/", label: t("الرئيسية", "Home") },
-    { to: "/brands/rawdatain", label: t("الروضتين", "Rawdatain") },
-    { to: "/brands/abyar", label: t("أبيار", "Abyar") },
-    { to: "/brands/watani", label: t("وطني", "Watani") },
-    { to: "/brands/bloom", label: t("بلوم", "Bloom") },
-    { to: "/brands/bared", label: t("مشروب بارد", "Bared") },
-    { to: "/products", label: t("كل المنتجات", "All Products") },
-  ] as const;
-
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur">
       <div className="border-b border-border/40 bg-card/40 text-xs text-muted-foreground">
@@ -61,19 +59,7 @@ export function Header() {
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-1">
-          {navLinks.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              activeOptions={{ exact: l.to === "/" }}
-              className="px-3 py-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-card/60 transition"
-              activeProps={{ className: "px-3 py-2 rounded-md text-sm bg-card text-foreground" }}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
+        <nav className="hidden lg:flex items-center gap-1"><Navigation /></nav>
 
         <div className="flex items-center gap-2">
           <button
@@ -85,50 +71,43 @@ export function Header() {
             <span className="text-muted-foreground">·</span>
             <span className={lang === "ar" ? "bg-foreground text-background px-1.5 rounded" : ""}>عربي</span>
           </button>
-          <Link to="/products" className="p-2 hover:bg-card rounded-md" aria-label={t("بحث", "Search")}>
-            <Search className="h-5 w-5" />
-          </Link>
+          <Link to="/products" className="p-2 hover:bg-card rounded-md" aria-label={t("بحث", "Search")}><Search className="h-5 w-5" /></Link>
           <Link to={user ? "/wishlist" : "/auth"} className="relative p-2 hover:bg-card rounded-md" aria-label={t("المفضلة", "Wishlist")}>
             <Heart className="h-5 w-5" />
-            {wishCount > 0 && (
-              <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">
-                {wishCount}
-              </span>
-            )}
+            {wishCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{wishCount}</span>}
           </Link>
           <Link to={user ? "/cart" : "/auth"} className="relative p-2 hover:bg-card rounded-md" aria-label={t("السلة", "Cart")}>
             <ShoppingCart className="h-5 w-5" />
-            {cartCount > 0 && (
-              <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">
-                {cartCount}
-              </span>
-            )}
+            {cartCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{cartCount}</span>}
           </Link>
-          {isAdmin && (
-            <Link to="/admin" className="p-2 hover:bg-card rounded-md" aria-label="Admin">
-              <LayoutDashboard className="h-5 w-5 text-gold" />
-            </Link>
-          )}
-          <Link to="/auth" className="p-2 hover:bg-card rounded-md" aria-label={t("حسابي", "Account")}>
-            <User className="h-5 w-5" />
-          </Link>
+          {isAdmin && <Link to="/admin" className="p-2 hover:bg-card rounded-md" aria-label="Admin"><LayoutDashboard className="h-5 w-5 text-gold" /></Link>}
+          <Link to="/auth" className="p-2 hover:bg-card rounded-md" aria-label={t("حسابي", "Account")}><User className="h-5 w-5" /></Link>
         </div>
       </div>
       <div className="lg:hidden border-t border-border/40">
-        <div className="container-page flex items-center gap-1 overflow-x-auto py-2 no-scrollbar">
-          {navLinks.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              activeOptions={{ exact: l.to === "/" }}
-              className="whitespace-nowrap px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground"
-              activeProps={{ className: "whitespace-nowrap px-3 py-1.5 rounded-md text-xs bg-card text-foreground" }}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </div>
+        <div className="container-page flex items-center gap-1 overflow-x-auto py-2 no-scrollbar"><Navigation mobile /></div>
       </div>
     </header>
+  );
+}
+
+function Navigation({ mobile = false }: { mobile?: boolean }) {
+  const { t } = useLang();
+  const className = mobile
+    ? "whitespace-nowrap px-3 py-1.5 rounded-md text-xs text-muted-foreground hover:text-foreground"
+    : "px-3 py-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-card/60 transition";
+  const activeProps = {
+    className: mobile
+      ? "whitespace-nowrap px-3 py-1.5 rounded-md text-xs bg-card text-foreground"
+      : "px-3 py-2 rounded-md text-sm bg-card text-foreground",
+  };
+  return (
+    <>
+      <Link to="/" activeOptions={{ exact: true }} className={className} activeProps={activeProps}>{t("الرئيسية", "Home")}</Link>
+      {BRAND_LINKS.map((brand) => (
+        <Link key={brand.slug} to="/brands/$brand" params={{ brand: brand.slug }} className={className} activeProps={activeProps}>{t(brand.ar, brand.en)}</Link>
+      ))}
+      <Link to="/products" className={className} activeProps={activeProps}>{t("كل المنتجات", "All Products")}</Link>
+    </>
   );
 }

@@ -1,9 +1,11 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Package, Tag, ShoppingCart, Heart, Plus, Pencil, Trash2, LogOut, X } from "lucide-react";
+import { Package, Tag, ShoppingCart, Heart, Plus, Pencil, Trash2, LogOut, ShoppingBag, Users, DollarSign, RefreshCw } from "lucide-react";
+import { LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import type { OrderDTO, OrderStatus } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
@@ -15,6 +17,9 @@ import {
   upsertBrand,
   deleteBrand,
   adminStats,
+  listAdminOrders,
+  updateOrderStatus,
+  deleteOrder,
 } from "@/lib/admin.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,10 +81,24 @@ function AdminPage() {
 
 
 function AdminDashboard() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const navigate = useNavigate();
   const statsFn = useServerFn(adminStats);
+  const ordersFn = useServerFn(listAdminOrders);
   const { data: stats } = useQuery({ queryKey: ["admin-stats"], queryFn: () => statsFn() });
+  const { data: orders = [], isLoading: ordersLoading } = useQuery({
+    queryKey: ["admin-orders"],
+    queryFn: async () => (await ordersFn()) as OrderDTO[],
+  });
+
+  const orderStats = useMemo(() => {
+    const active = orders.filter((order) => order.status !== "cancelled");
+    return {
+      revenue: active.reduce((sum, order) => sum + order.total_fils, 0),
+      customers: new Set(orders.map((order) => `${order.customer_name}|${order.phone}`)).size,
+      newOrders: orders.filter((order) => order.status === "new").length,
+    };
+  }, [orders]);
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -93,7 +112,7 @@ function AdminDashboard() {
         <div>
           <h1 className="font-display text-3xl font-bold">{t("لوحة الإدارة", "Admin Dashboard")}</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {t("إدارة المنتجات والعلامات التجارية والمخزون", "Manage products, brands and inventory")}
+            {t("إدارة الطلبات والعملاء والمنتجات والعلامات التجارية", "Manage orders, customers, products and brands")}
           </p>
         </div>
         <Button variant="outline" onClick={signOut} className="gap-2">
@@ -102,17 +121,33 @@ function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <StatCard icon={DollarSign} label={t("المبيعات", "Revenue")} value={formatKWD(orderStats.revenue, lang)} />
+        <StatCard icon={ShoppingBag} label={t("الطلبات", "Orders")} value={orders.length} />
+        <StatCard icon={Users} label={t("العملاء", "Customers")} value={orderStats.customers} />
+        <StatCard icon={RefreshCw} label={t("طلبات جديدة", "New orders")} value={orderStats.newOrders} />
         <StatCard icon={Package} label={t("المنتجات", "Products")} value={stats?.products ?? 0} />
         <StatCard icon={Tag} label={t("العلامات", "Brands")} value={stats?.brands ?? 0} />
         <StatCard icon={ShoppingCart} label={t("عناصر السلة", "Cart items")} value={stats?.cartItems ?? 0} />
         <StatCard icon={Heart} label={t("المفضلة", "Wishlist")} value={stats?.wishlistItems ?? 0} />
       </div>
 
-      <Tabs defaultValue="products" className="w-full">
-        <TabsList>
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="h-auto flex-wrap">
+          <TabsTrigger value="overview">{t("نظرة عامة", "Overview")}</TabsTrigger>
+          <TabsTrigger value="orders">{t("الطلبات", "Orders")}</TabsTrigger>
+          <TabsTrigger value="customers">{t("العملاء", "Customers")}</TabsTrigger>
           <TabsTrigger value="products">{t("المنتجات", "Products")}</TabsTrigger>
           <TabsTrigger value="brands">{t("العلامات التجارية", "Brands")}</TabsTrigger>
         </TabsList>
+        <TabsContent value="overview" className="mt-6">
+          <OverviewPanel orders={orders} loading={ordersLoading} />
+        </TabsContent>
+        <TabsContent value="orders" className="mt-6">
+          <OrdersPanel orders={orders} loading={ordersLoading} />
+        </TabsContent>
+        <TabsContent value="customers" className="mt-6">
+          <CustomersPanel orders={orders} loading={ordersLoading} />
+        </TabsContent>
         <TabsContent value="products" className="mt-6">
           <ProductsPanel />
         </TabsContent>
@@ -124,16 +159,229 @@ function AdminDashboard() {
   );
 }
 
-function StatCard({ icon: Icon, label, value }: { icon: any; label: string; value: number }) {
+function StatCard({ icon: Icon, label, value }: { icon: any; label: string; value: number | string }) {
   return (
     <Card className="p-4 flex items-center gap-3">
-      <div className="grid h-10 w-10 place-items-center rounded-md bg-gold/15 text-gold">
+      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-gold/15 text-gold">
         <Icon className="h-5 w-5" />
       </div>
-      <div>
-        <div className="text-2xl font-bold">{value}</div>
+      <div className="min-w-0">
+        <div className="truncate text-xl font-bold">{value}</div>
         <div className="text-xs text-muted-foreground">{label}</div>
       </div>
+    </Card>
+  );
+}
+
+const STATUS_LABELS: Record<OrderStatus, { ar: string; en: string; className: string }> = {
+  new: { ar: "جديد", en: "New", className: "bg-gold/15 text-gold" },
+  processing: { ar: "قيد التجهيز", en: "Processing", className: "bg-primary/10 text-foreground" },
+  delivered: { ar: "تم التوصيل", en: "Delivered", className: "bg-secondary text-secondary-foreground" },
+  cancelled: { ar: "ملغى", en: "Cancelled", className: "bg-destructive/15 text-destructive" },
+};
+
+function OverviewPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean }) {
+  const { t, lang } = useLang();
+  const salesChart = useMemo(() => {
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date();
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - (6 - index));
+      return { date, day: date.toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW", { weekday: "short" }), total: 0 };
+    });
+    orders.forEach((order) => {
+      if (order.status === "cancelled") return;
+      const created = new Date(order.created_at);
+      created.setHours(0, 0, 0, 0);
+      const day = days.find((entry) => entry.date.getTime() === created.getTime());
+      if (day) day.total += order.total_fils / 1000;
+    });
+    return days.map(({ day, total }) => ({ day, total: Number(total.toFixed(3)) }));
+  }, [orders, lang]);
+
+  const areaStats = useMemo(() => {
+    const counts = new Map<string, number>();
+    orders.forEach((order) => counts.set(order.area, (counts.get(order.area) ?? 0) + 1));
+    const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const max = rows[0]?.[1] ?? 1;
+    return rows.map(([name, count]) => ({ name, count, percentage: Math.round((count / max) * 100) }));
+  }, [orders]);
+
+  if (loading) return <Card className="p-10 text-center text-muted-foreground">{t("جارٍ تحميل الطلبات…", "Loading orders…")}</Card>;
+
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="p-5 lg:col-span-2">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-base">{t("المبيعات — آخر 7 أيام", "Sales — last 7 days")}</h3>
+            <Badge variant="secondary">{t("د.ك", "KWD")}</Badge>
+          </div>
+          <div className="h-64" dir="ltr">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={salesChart} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
+                <YAxis tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
+                <Tooltip contentStyle={{ borderRadius: 12, fontSize: 12, border: "1px solid var(--border)", background: "var(--card)", color: "var(--foreground)" }} />
+                <Line type="monotone" dataKey="total" stroke="var(--gold)" strokeWidth={3} dot={{ r: 4, fill: "var(--gold)" }} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+        <Card className="p-5">
+          <h3 className="mb-4 text-base">{t("أكثر المناطق طلبًا", "Top delivery areas")}</h3>
+          <div className="space-y-4">
+            {areaStats.map((area, index) => (
+              <div key={area.name}>
+                <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                  <span className="font-semibold">#{index + 1} {area.name}</span>
+                  <span className="text-muted-foreground">{area.count}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-gold" style={{ width: `${area.percentage}%` }} /></div>
+              </div>
+            ))}
+            {!areaStats.length && <p className="py-8 text-center text-sm text-muted-foreground">{t("ستظهر المناطق بعد أول طلب.", "Areas will appear after the first order.")}</p>}
+          </div>
+        </Card>
+      </div>
+      <Card className="overflow-hidden">
+        <div className="border-b border-border p-5"><h3 className="text-base">{t("أحدث الطلبات", "Recent orders")}</h3></div>
+        <OrdersTable orders={orders.slice(0, 6)} compact />
+      </Card>
+    </div>
+  );
+}
+
+function OrdersPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean }) {
+  const { t } = useLang();
+  const [filter, setFilter] = useState<OrderStatus | "all">("all");
+  const filtered = filter === "all" ? orders : orders.filter((order) => order.status === filter);
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border p-4">
+        {(["all", "new", "processing", "delivered", "cancelled"] as const).map((status) => (
+          <Button key={status} size="sm" variant={filter === status ? "default" : "outline"} onClick={() => setFilter(status)}>
+            {status === "all" ? t("الكل", "All") : t(STATUS_LABELS[status].ar, STATUS_LABELS[status].en)}
+          </Button>
+        ))}
+        <span className="ms-auto text-xs text-muted-foreground">{filtered.length} {t("طلب", "orders")}</span>
+      </div>
+      {loading ? <div className="p-10 text-center text-muted-foreground">{t("جارٍ التحميل…", "Loading…")}</div> : <OrdersTable orders={filtered} />}
+    </Card>
+  );
+}
+
+function OrdersTable({ orders, compact = false }: { orders: OrderDTO[]; compact?: boolean }) {
+  const { t, lang } = useLang();
+  const qc = useQueryClient();
+  const updateFn = useServerFn(updateOrderStatus);
+  const deleteFn = useServerFn(deleteOrder);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function changeStatus(id: string, status: OrderStatus) {
+    setBusyId(id);
+    try {
+      await updateFn({ data: { id, status } });
+      await qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success(t("تم تحديث حالة الطلب", "Order status updated"));
+    } catch (error: any) {
+      toast.error(error?.message ?? t("تعذر تحديث الطلب", "Could not update order"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function removeOrder(id: string) {
+    if (!confirm(t("حذف هذا الطلب نهائيًا؟", "Permanently delete this order?"))) return;
+    setBusyId(id);
+    try {
+      await deleteFn({ data: { id } });
+      await qc.invalidateQueries({ queryKey: ["admin-orders"] });
+      toast.success(t("تم حذف الطلب", "Order deleted"));
+    } catch (error: any) {
+      toast.error(error?.message ?? t("تعذر حذف الطلب", "Could not delete order"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[850px] text-sm">
+        <thead className="bg-card/60 text-xs uppercase text-muted-foreground">
+          <tr>
+            <th className="p-3 text-start">{t("رقم الطلب", "Order")}</th>
+            <th className="p-3 text-start">{t("العميل", "Customer")}</th>
+            <th className="p-3 text-start">{t("المنطقة", "Area")}</th>
+            <th className="p-3 text-start">{t("القطع", "Items")}</th>
+            <th className="p-3 text-start">{t("الإجمالي", "Total")}</th>
+            <th className="p-3 text-start">{t("الحالة", "Status")}</th>
+            {!compact && <th className="p-3 text-start">{t("التاريخ", "Date")}</th>}
+            {!compact && <th className="p-3 text-end"></th>}
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((order) => {
+            const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
+            return (
+              <tr key={order.id} className="border-t border-border/40 align-top hover:bg-card/30">
+                <td className="p-3"><div className="font-semibold text-gold" dir="ltr">{order.order_number}</div><div className="mt-1 text-[10px] text-muted-foreground">{order.payment_method === "cod" ? t("عند الاستلام", "COD") : "KNET"}</div></td>
+                <td className="p-3"><div className="font-medium">{order.customer_name}</div><div className="text-xs text-muted-foreground" dir="ltr">{order.phone}</div>{!compact && <div className="mt-1 max-w-48 text-[11px] leading-5 text-muted-foreground">{order.area}، {order.block}، {order.street}، {order.house}</div>}</td>
+                <td className="p-3">{order.area}</td>
+                <td className="p-3">{itemCount}</td>
+                <td className="p-3 font-semibold">{formatKWD(order.total_fils, lang)}</td>
+                <td className="p-3">
+                  {compact ? (
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs ${STATUS_LABELS[order.status].className}`}>{t(STATUS_LABELS[order.status].ar, STATUS_LABELS[order.status].en)}</span>
+                  ) : (
+                    <select value={order.status} disabled={busyId === order.id} onChange={(event) => changeStatus(order.id, event.target.value as OrderStatus)} className={`rounded-full border-0 px-2.5 py-1 text-xs outline-none ${STATUS_LABELS[order.status].className}`}>
+                      {(["new", "processing", "delivered", "cancelled"] as const).map((status) => <option key={status} value={status} className="bg-background text-foreground">{t(STATUS_LABELS[status].ar, STATUS_LABELS[status].en)}</option>)}
+                    </select>
+                  )}
+                </td>
+                {!compact && <td className="p-3 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW")}</td>}
+                {!compact && <td className="p-3 text-end"><Button size="icon" variant="ghost" disabled={busyId === order.id} onClick={() => removeOrder(order.id)} aria-label={t("حذف الطلب", "Delete order")}><Trash2 className="h-4 w-4 text-destructive" /></Button></td>}
+              </tr>
+            );
+          })}
+          {!orders.length && <tr><td colSpan={compact ? 6 : 8} className="p-10 text-center text-muted-foreground">{t("لا توجد طلبات بعد", "No orders yet")}</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function CustomersPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean }) {
+  const { t, lang } = useLang();
+  const customers = useMemo(() => {
+    const map = new Map<string, { name: string; phone: string; area: string; orderCount: number; spent: number; since: string }>();
+    orders.forEach((order) => {
+      const key = `${order.customer_name}|${order.phone}`;
+      const current = map.get(key) ?? { name: order.customer_name, phone: order.phone, area: order.area, orderCount: 0, spent: 0, since: order.created_at };
+      current.orderCount += 1;
+      if (order.status !== "cancelled") current.spent += order.total_fils;
+      if (order.created_at < current.since) current.since = order.created_at;
+      current.area = order.area;
+      map.set(key, current);
+    });
+    return [...map.values()].sort((a, b) => b.spent - a.spent);
+  }, [orders]);
+
+  return (
+    <Card className="overflow-x-auto">
+      <table className="w-full min-w-[700px] text-sm">
+        <thead className="bg-card/60 text-xs uppercase text-muted-foreground"><tr><th className="p-3 text-start">{t("العميل", "Customer")}</th><th className="p-3 text-start">{t("الهاتف", "Phone")}</th><th className="p-3 text-start">{t("المنطقة", "Area")}</th><th className="p-3 text-start">{t("الطلبات", "Orders")}</th><th className="p-3 text-start">{t("الإنفاق", "Spent")}</th><th className="p-3 text-start">{t("عميل منذ", "Customer since")}</th></tr></thead>
+        <tbody>
+          {customers.map((customer) => (
+            <tr key={`${customer.name}|${customer.phone}`} className="border-t border-border/40">
+              <td className="p-3 font-medium">{customer.name}</td><td className="p-3 text-muted-foreground" dir="ltr">{customer.phone}</td><td className="p-3">{customer.area}</td><td className="p-3">{customer.orderCount}</td><td className="p-3 font-semibold text-gold">{formatKWD(customer.spent, lang)}</td><td className="p-3 text-xs text-muted-foreground">{new Date(customer.since).toLocaleDateString(lang === "ar" ? "ar-KW" : "en-KW")}</td>
+            </tr>
+          ))}
+          {!loading && !customers.length && <tr><td colSpan={6} className="p-10 text-center text-muted-foreground">{t("ستظهر بيانات العملاء مع الطلبات الحقيقية.", "Customer data will appear with real orders.")}</td></tr>}
+          {loading && <tr><td colSpan={6} className="p-10 text-center text-muted-foreground">{t("جارٍ التحميل…", "Loading…")}</td></tr>}
+        </tbody>
+      </table>
     </Card>
   );
 }

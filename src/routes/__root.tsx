@@ -69,8 +69,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "الروضتين · Rawdatain — مياه طبيعية من قلب الكويت" },
       { name: "twitter:description", content: "تسوّق مياه الروضتين وعلاماتها التجارية: أبيار، وطني، بلوم الزجاجية، ومشروب بارد. توصيل مجاني في جميع مناطق الكويت." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/099d3994-04d8-430d-9cca-813dacfd7799/id-preview-c389b7c2--c50f5af4-115f-4411-851b-90fe0dba88e0.lovable.app-1784897076190.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/099d3994-04d8-430d-9cca-813dacfd7799/id-preview-c389b7c2--c50f5af4-115f-4411-851b-90fe0dba88e0.lovable.app-1784897076190.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

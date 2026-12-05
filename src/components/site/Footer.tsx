@@ -22,9 +22,9 @@ export function Footer() {
           <h4 className="text-sm font-semibold mb-3">{t("تسوّق", "Shop")}</h4>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li><Link to="/products" className="hover:text-foreground">{t("كل المنتجات", "All products")}</Link></li>
-            <li><Link to="/brands/rawdatain" className="hover:text-foreground">{t("الروضتين", "Rawdatain")}</Link></li>
-            <li><Link to="/brands/bloom" className="hover:text-foreground">{t("بلوم زجاج", "Bloom Glass")}</Link></li>
-            <li><Link to="/brands/bared" className="hover:text-foreground">{t("مشروب بارد", "Bared Drinks")}</Link></li>
+            <li><Link to="/brands/$brand" params={{ brand: "rawdatain" }} className="hover:text-foreground">{t("الروضتين", "Rawdatain")}</Link></li>
+            <li><Link to="/brands/$brand" params={{ brand: "bloom" }} className="hover:text-foreground">{t("بلوم زجاج", "Bloom Glass")}</Link></li>
+            <li><Link to="/brands/$brand" params={{ brand: "bared" }} className="hover:text-foreground">{t("مشروب بارد", "Bared Drinks")}</Link></li>
           </ul>
         </div>
         <div>

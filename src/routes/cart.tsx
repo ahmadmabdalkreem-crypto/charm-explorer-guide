@@ -1,18 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
 import { getCart, removeFromCart, updateCartQty } from "@/lib/cart.functions";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { img } from "@/lib/images";
+import { calculateDeliveryFils, FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
       { title: "سلة التسوق · Cart — الروضتين" },
       { name: "description", content: "راجع منتجاتك في السلة وأكمل الطلب." },
+      { property: "og:title", content: "سلة التسوق · Cart — الروضتين" },
+      { property: "og:description", content: "راجع منتجاتك في السلة وأكمل الطلب." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: CartPage,
@@ -44,7 +48,8 @@ function CartPage() {
   }
 
   const total = cart?.reduce((s, l) => s + l.product.price_fils * l.quantity, 0) ?? 0;
-  const freeShipping = total >= 20000;
+  const delivery = calculateDeliveryFils(total);
+  const freeShipping = delivery === 0;
 
   return (
     <div className="container-page py-12">
@@ -81,6 +86,7 @@ function CartPage() {
                       qc.invalidateQueries({ queryKey: ["cart"] });
                     }}
                     className="px-3 py-1.5"
+                    aria-label={t("تقليل الكمية", "Decrease quantity")}
                   >−</button>
                   <span className="w-8 text-center text-sm">{l.quantity}</span>
                   <button
@@ -89,6 +95,7 @@ function CartPage() {
                       qc.invalidateQueries({ queryKey: ["cart"] });
                     }}
                     className="px-3 py-1.5"
+                    aria-label={t("زيادة الكمية", "Increase quantity")}
                   >+</button>
                 </div>
                 <button
@@ -113,24 +120,21 @@ function CartPage() {
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{t("التوصيل", "Delivery")}</dt>
-                <dd>{freeShipping ? t("مجاني", "Free") : formatKWD(1000, lang)}</dd>
+                <dd>{freeShipping ? t("مجاني", "Free") : formatKWD(delivery, lang)}</dd>
               </div>
               <div className="mt-3 border-t border-border pt-3 flex justify-between text-base font-bold">
                 <dt>{t("الإجمالي", "Total")}</dt>
-                <dd>{formatKWD(total + (freeShipping ? 0 : 1000), lang)}</dd>
+                <dd>{formatKWD(total + delivery, lang)}</dd>
               </div>
             </dl>
             {!freeShipping && (
               <p className="mt-3 text-xs text-muted-foreground">
-                {t(`أضف ${formatKWD(20000 - total, lang)} للحصول على توصيل مجاني`, `Add ${formatKWD(20000 - total, lang)} for free delivery`)}
+                {t(`أضف ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - total, lang)} للحصول على توصيل مجاني`, `Add ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - total, lang)} for free delivery`)}
               </p>
             )}
-            <button
-              onClick={() => toast(t("قريبًا — نظام الدفع في مرحلة التطوير", "Coming soon — checkout is in development"))}
-              className="mt-6 w-full rounded-full bg-gold px-6 py-3 text-sm font-semibold text-gold-foreground hover:opacity-90"
-            >
+            <Link to="/checkout" className="mt-6 block w-full rounded-full bg-gold px-6 py-3 text-center text-sm font-semibold text-gold-foreground hover:opacity-90">
               {t("إكمال الطلب", "Proceed to checkout")}
-            </button>
+            </Link>
           </div>
         </div>
       )}
