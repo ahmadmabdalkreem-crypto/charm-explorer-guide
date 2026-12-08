@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Home, ShoppingBag, ShoppingCart, Heart, Search, User, LayoutDashboard, type LucideIcon } from "lucide-react";
 import { useLang } from "@/lib/i18n";
-import logo from "@/assets/ref/rawdatain_logo.png.asset.json";
+import logo from "@/assets/ref/rawdatain_logo.png";
 import { useAuth } from "@/hooks/use-auth";
 import { getCart, getWishlist } from "@/lib/cart.functions";
 import { checkIsAdmin } from "@/lib/admin.functions";
@@ -54,7 +54,7 @@ export function Header() {
         </div>
         <div className="container-page flex items-center justify-between gap-2 py-3 sm:gap-4 sm:py-4">
           <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2" aria-label={t("الروضتين — الرئيسية", "Rawdatain — Home")}>
-            <img src={logo.url} alt={t("الروضتين", "Al Rawdatain")} className="h-10 w-auto sm:h-12" width={1920} height={741} />
+            <img src={logo} alt={t("الروضتين", "Al Rawdatain")} className="h-10 w-auto sm:h-12" width={1920} height={741} />
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex" aria-label={t("التنقل الرئيسي", "Main navigation")}><Navigation /></nav>

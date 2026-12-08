@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { calculateDeliveryFils, FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
 import type { PaymentMethod } from "@/lib/order-payment";
-import cartHero from "@/assets/cart-hero.jpg.asset.json";
+import cartHero from "@/assets/cart-hero.jpg";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -31,6 +31,50 @@ const AREAS = [
   "بيان", "المنقف", "الفنطاس", "مبارك الكبير", "الفحيحيل", "الشعب", "الرميثية", "السرة",
 ];
 
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
+function formatCardNumber(value: string): string {
+  return digitsOnly(value)
+    .slice(0, 19)
+    .replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+function luhnCheck(value: string): boolean {
+  const digits = digitsOnly(value);
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  let double = false;
+  for (let i = digits.length - 1; i >= 0; i -= 1) {
+    let digit = Number(digits[i]);
+    if (double) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+    double = !double;
+  }
+  return sum % 10 === 0;
+}
+
+function formatExpiry(value: string): string {
+  const digits = digitsOnly(value).slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+}
+
+function expiryIsValid(value: string): boolean {
+  const digits = digitsOnly(value);
+  if (digits.length !== 4) return false;
+  const month = Number(digits.slice(0, 2));
+  const year = 2000 + Number(digits.slice(2));
+  if (month < 1 || month > 12) return false;
+  const now = new Date();
+  const endOfMonth = new Date(year, month, 1);
+  return endOfMonth > now;
+}
+
 function CheckoutPage() {
   const { lang, t } = useLang();
   const { user, loading: authLoading } = useAuth();
@@ -39,7 +83,8 @@ function CheckoutPage() {
   const getCartFn = useServerFn(getCart);
   const createOrderFn = useServerFn(createOrder);
   const [submitting, setSubmitting] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("knet");
+  const [card, setCard] = useState({ holder: "", number: "", expiry: "" });
 
   const { data: cart = [], isLoading } = useQuery({
     queryKey: ["cart", user?.id ?? "anon"],
@@ -55,7 +100,29 @@ function CheckoutPage() {
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!cart.length || submitting) return;
+
+    if (paymentMethod === "knet") {
+      if (card.holder.trim().length < 3) {
+        toast.error(t("أدخل اسم حامل البطاقة", "Enter the cardholder name"));
+        return;
+      }
+      if (!luhnCheck(card.number)) {
+        toast.error(t("رقم بطاقة KNET غير صالح", "That KNET card number is not valid"));
+        return;
+      }
+      if (!expiryIsValid(card.expiry)) {
+        toast.error(t("تاريخ انتهاء البطاقة غير صالح", "That card expiry date is not valid"));
+        return;
+      }
+    }
+
     const form = new FormData(event.currentTarget);
+    const cardSummary =
+      paymentMethod === "knet"
+        ? `KNET • **** ${digitsOnly(card.number).slice(-4)} • ${formatExpiry(card.expiry)} • ${card.holder.trim()}`
+        : "";
+    const notes = [String(form.get("notes") ?? "").trim(), cardSummary].filter(Boolean).join("\n").slice(0, 500);
+
     setSubmitting(true);
     try {
       const order = await createOrderFn({
@@ -66,14 +133,14 @@ function CheckoutPage() {
           block: String(form.get("block") ?? ""),
           street: String(form.get("street") ?? ""),
           house: String(form.get("house") ?? ""),
-          notes: String(form.get("notes") ?? ""),
+          notes,
           payment_method: paymentMethod,
         },
       });
       await qc.invalidateQueries({ queryKey: ["cart"] });
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
       toast.success(paymentMethod === "knet"
-        ? t("تم تسجيل طلبك، والدفع بانتظار التأكيد", "Your order is registered and payment is pending confirmation")
+        ? t("تم استلام طلبك وهو الآن قيد المراجعة — لم يتم خصم أي مبلغ", "Your order is under review — no amount has been charged")
         : t("تم استلام طلبك بنجاح", "Your order has been received"));
       navigate({ to: "/order-confirmation", search: { id: order.id } });
     } catch (error: unknown) {
@@ -103,11 +170,21 @@ function CheckoutPage() {
     return (
       <div className="container-page py-24 text-center">
         <ShoppingBag className="mx-auto h-10 w-10 text-gold" />
-        <h1 className="mt-5 font-display text-3xl">{t("سجّل الدخول لإتمام طلبك", "Sign in to complete your order")}</h1>
-        <p className="mt-3 text-sm text-muted-foreground">{t("سلتك محفوظة في حسابك وستكون بانتظارك.", "Your cart is saved to your account and will be waiting for you.")}</p>
-        <Link to="/auth" search={{ redirect: "/checkout" }} className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">
-          {t("تسجيل الدخول", "Sign in")}
+        <h1 className="mt-5 font-display text-3xl">{t("سلتك جاهزة للمتابعة", "Your cart is ready")}</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {t(
+            "يمكنك إتمام الطلب بدون إنشاء حساب. أضف منتجاتك أولاً ثم املأ بيانات التوصيل.",
+            "You can check out without an account. Add your items first, then fill in the delivery details.",
+          )}
+        </p>
+        <Link to="/products" className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">
+          {t("تصفح المنتجات", "Browse products")}
         </Link>
+        <div className="mt-4">
+          <Link to="/auth" search={{ redirect: "/checkout" }} className="text-xs text-muted-foreground underline hover:text-foreground">
+            {t("أو سجّل الدخول لمتابعة طلباتك", "Or sign in to track your orders")}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -115,7 +192,7 @@ function CheckoutPage() {
   return (
     <>
       <section className="relative overflow-hidden border-b border-border/50">
-        <img src={cartHero.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
+        <img src={cartHero} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-background/45" />
         <div className="container-page relative py-10 sm:py-14 md:py-20">
           <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 px-4 py-1.5 text-xs text-gold">
@@ -170,22 +247,78 @@ function CheckoutPage() {
               <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("طريقة الدفع", "Payment method")}</h2>
                 <div className="grid gap-3 md:grid-cols-2">
-                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "cod" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
-                    <input type="radio" name="payment_method" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} className="h-4 w-4 shrink-0 accent-gold" />
-                    <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${paymentMethod === "cod" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><Wallet className="h-5 w-5" /></div>
-                    <div><div className="text-sm font-semibold">{t("نقدًا عند الاستلام", "Cash on delivery")}</div><div className="mt-1 text-xs text-muted-foreground">{t("ادفع لموصل الطلب عند الاستلام", "Pay the courier when your order arrives")}</div></div>
-                  </label>
+                  <div aria-disabled="true" className="flex items-center gap-3 rounded-xl border border-border/40 bg-muted/20 p-4 opacity-60">
+                    <input type="radio" name="payment_method" value="cod" disabled checked={false} className="h-4 w-4 shrink-0" />
+                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted"><Wallet className="h-5 w-5" /></div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                        {t("نقدًا عند الاستلام", "Cash on delivery")}
+                        <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          {t("غير متوفر حالياً", "Currently unavailable")}
+                        </span>
+                      </div>
+                      <div className="mt-1 text-xs text-muted-foreground">{t("غير متاح مؤقتًا — يرجى اختيار KNET.", "Temporarily unavailable — please choose KNET.")}</div>
+                    </div>
+                  </div>
                   <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "knet" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
                     <input type="radio" name="payment_method" value="knet" checked={paymentMethod === "knet"} onChange={() => setPaymentMethod("knet")} className="h-4 w-4 shrink-0 accent-gold" />
                     <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${paymentMethod === "knet" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
-                    <div><div className="text-sm font-semibold">KNET</div><div className="mt-1 text-xs text-muted-foreground">{t("يُسجل الطلب بانتظار تأكيد الدفع", "Order is registered pending payment confirmation")}</div></div>
+                    <div><div className="text-sm font-semibold">KNET</div><div className="mt-1 text-xs text-muted-foreground">{t("أدخل بيانات البطاقة ثم نراجع الدفع يدويًا", "Enter your card details, then we review the payment manually")}</div></div>
                   </label>
                 </div>
+
+                {paymentMethod === "knet" && (
+                  <div className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-4">
+                    <h3 className="text-sm font-semibold">{t("بيانات بطاقة KNET", "KNET card details")}</h3>
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
+                      <div className="md:col-span-2">
+                        <Field
+                          label={t("اسم حامل البطاقة", "Cardholder name")}
+                          name="card_holder"
+                          required
+                          maxLength={80}
+                          autoComplete="cc-name"
+                          value={card.holder}
+                          onChange={(value) => setCard((current) => ({ ...current, holder: value }))}
+                        />
+                      </div>
+                      <Field
+                        label={t("رقم البطاقة", "Card number")}
+                        name="card_number"
+                        required
+                        dir="ltr"
+                        inputMode="numeric"
+                        autoComplete="cc-number"
+                        placeholder="0000 0000 0000 0000"
+                        maxLength={23}
+                        value={card.number}
+                        onChange={(value) => setCard((current) => ({ ...current, number: formatCardNumber(value) }))}
+                      />
+                      <Field
+                        label={t("تاريخ الانتهاء", "Expiry date")}
+                        name="card_expiry"
+                        required
+                        dir="ltr"
+                        inputMode="numeric"
+                        autoComplete="cc-exp"
+                        placeholder="MM/YY"
+                        maxLength={5}
+                        value={card.expiry}
+                        onChange={(value) => setCard((current) => ({ ...current, expiry: formatExpiry(value) }))}
+                      />
+                    </div>
+                    <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                      {t(
+                        "لا نطلب رمز CVV أو PIN. لا يُحفظ رقم البطاقة كاملاً — تصل الإدارة آخر 4 أرقام فقط لمراجعة الدفع.",
+                        "We never ask for a CVV or PIN. The full card number is not saved — only the last 4 digits reach the admin for review.",
+                      )}
+                    </p>
+                  </div>
+                )}
+
                 <div className="mt-4 flex items-start gap-2 rounded-lg bg-background/50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                  {paymentMethod === "knet"
-                    ? t("لن يتم خصم أي مبلغ الآن، ولن نطلب بيانات البطاقة. ستؤكد الإدارة الدفع يدويًا.", "No amount will be charged now, and no card details are requested. The admin will confirm payment manually.")
-                    : t("لا نطلب أي بيانات بطاقات على هذه الصفحة.", "We never ask for card details on this page.")}
+                  {t("لن يتم خصم أي مبلغ الآن. يُسجَّل الطلب قيد المراجعة وتؤكد الإدارة الدفع يدويًا.", "No amount will be charged now. Your order is registered for review and the admin confirms payment manually.")}
                 </div>
               </div>
             </div>
@@ -247,6 +380,8 @@ function Field({
   autoComplete,
   inputMode,
   defaultValue,
+  value,
+  onChange,
   as = "input",
 }: {
   label: string;
@@ -260,10 +395,13 @@ function Field({
   autoComplete?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
   defaultValue?: string;
+  value?: string;
+  onChange?: (value: string) => void;
   as?: "input" | "textarea";
 }) {
   const id = useId();
   const className = "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold";
+  const controlled = value !== undefined;
   return (
     <div className={as === "textarea" ? "md:col-span-2" : undefined}>
       <label htmlFor={id} className="mb-1.5 block text-xs text-muted-foreground">
@@ -293,7 +431,9 @@ function Field({
           dir={dir}
           autoComplete={autoComplete}
           inputMode={inputMode}
-          defaultValue={defaultValue}
+          {...(controlled
+            ? { value, onChange: (event) => onChange?.(event.target.value) }
+            : { defaultValue })}
           className={className}
         />
       )}

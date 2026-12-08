@@ -7,6 +7,7 @@ import { listMyOrders, type OrderDTO, type OrderStatus } from "@/lib/orders.func
 import type { PaymentStatus } from "@/lib/order-payment";
 import { useAuth } from "@/hooks/use-auth";
 import { formatKWD, useLang } from "@/lib/i18n";
+import { isAnonymousUser } from "@/lib/guest-session";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/orders")({
@@ -40,6 +41,7 @@ const PAYMENT_STATUS: Record<PaymentStatus, { ar: string; en: string }> = {
 function OrdersPage() {
   const { lang, t } = useLang();
   const { user, loading: authLoading } = useAuth();
+  const isAnonymous = isAnonymousUser(user);
   const navigate = useNavigate();
   const listOrdersFn = useServerFn(listMyOrders);
   const { data: orders = [], isLoading } = useQuery({
@@ -75,7 +77,16 @@ function OrdersPage() {
         <div className="min-w-0">
           <div className="text-xs uppercase tracking-widest text-gold">{t("حسابي", "My account")}</div>
           <h1 className="mt-2 truncate font-display text-4xl">{t("طلباتي", "My orders")}</h1>
-          <p className="mt-2 break-all text-sm text-muted-foreground" dir="ltr">{user.email}</p>
+          <p className="mt-2 break-all text-sm text-muted-foreground">
+            <span dir={user.email ? "ltr" : undefined}>
+              {user.email ?? user.phone ?? t("زائر — طلبات هذا الجهاز", "Guest — orders on this device")}
+            </span>
+          </p>
+          {isAnonymous && (
+            <Link to="/auth" search={{ redirect: "/orders" }} className="mt-2 inline-block text-xs text-gold underline">
+              {t("أنشئ حسابًا لحفظ طلباتك والوصول إليها من أي جهاز", "Create an account to keep your orders on any device")}
+            </Link>
+          )}
         </div>
         <button onClick={signOut} className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full border border-border px-4 py-2.5 text-sm hover:bg-card sm:px-5">
           <LogOut className="h-4 w-4 shrink-0" /> {t("تسجيل الخروج", "Sign out")}
@@ -101,9 +112,11 @@ function OrdersPage() {
         <div className="mt-8 space-y-4">
           {orders.map((order) => {
             const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
-            const paymentLabel = order.payment_method === "cod" && order.payment_status === "pending"
-              ? t("يدفع عند الاستلام", "Pay on delivery")
-              : t(PAYMENT_STATUS[order.payment_status].ar, PAYMENT_STATUS[order.payment_status].en);
+            const paymentLabel = order.payment_method === "knet" && order.payment_status === "pending"
+              ? t("قيد المراجعة", "Under review")
+              : order.payment_method === "cod" && order.payment_status === "pending"
+                ? t("يدفع عند الاستلام", "Pay on delivery")
+                : t(PAYMENT_STATUS[order.payment_status].ar, PAYMENT_STATUS[order.payment_status].en);
             return (
               <Link key={order.id} to="/order-confirmation" search={{ id: order.id }} className="group block rounded-2xl border border-border/60 bg-card/40 p-5 transition hover:border-gold/50 hover:bg-card">
                 <div className="flex flex-wrap items-start justify-between gap-4">

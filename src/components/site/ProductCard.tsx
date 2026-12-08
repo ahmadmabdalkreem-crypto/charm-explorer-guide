@@ -8,6 +8,7 @@ import { useLang, formatKWD } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { img } from "@/lib/images";
 import { addToCart, getWishlist, toggleWishlist } from "@/lib/cart.functions";
+import { ensureCustomerSession } from "@/lib/guest-session";
 import type { ProductDTO } from "@/lib/catalog.functions";
 
 export function ProductCard({ product }: { product: ProductDTO }) {
@@ -47,8 +48,11 @@ export function ProductCard({ product }: { product: ProductDTO }) {
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
-      promptSignIn(t("سجّل دخولك لإضافة هذا المنتج إلى سلتك", "Sign in to add this item to your cart"));
-      return;
+      const guest = await ensureCustomerSession();
+      if (!guest.ok) {
+        promptSignIn(t("سجّل دخولك لإضافة هذا المنتج إلى سلتك", "Sign in to add this item to your cart"));
+        return;
+      }
     }
     if (adding) return;
     setAdding(true);
@@ -71,10 +75,13 @@ export function ProductCard({ product }: { product: ProductDTO }) {
     e.preventDefault();
     e.stopPropagation();
     if (!user) {
-      promptSignIn(
-        t("سجّل دخولك لحفظ هذا المنتج في المفضلة", "Sign in to save this product to your wishlist"),
-      );
-      return;
+      const guest = await ensureCustomerSession();
+      if (!guest.ok) {
+        promptSignIn(
+          t("سجّل دخولك لحفظ هذا المنتج في المفضلة", "Sign in to save this product to your wishlist"),
+        );
+        return;
+      }
     }
     if (wishBusy) return;
     setWishBusy(true);

@@ -6,14 +6,14 @@ import { listBrands, listProducts } from "@/lib/catalog.functions";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useLang } from "@/lib/i18n";
 import { img } from "@/lib/images";
-import heroBottle from "@/assets/ref/hero_bottle.png.asset.json";
-import bRawdatain from "@/assets/ref/brand_rawdatain.png.asset.json";
-import bAbyar from "@/assets/ref/brand_abyar.png.asset.json";
-import bWatani from "@/assets/ref/brand_watani.png.asset.json";
-import bBloom from "@/assets/ref/brand_bloom.png.asset.json";
-import bBared from "@/assets/ref/brand_bared.png.asset.json";
+import heroBottle from "@/assets/ref/hero_bottle.png";
+import bRawdatain from "@/assets/ref/brand_rawdatain.png";
+import bAbyar from "@/assets/ref/brand_abyar.png";
+import bWatani from "@/assets/ref/brand_watani.png";
+import bBloom from "@/assets/ref/brand_bloom.png";
+import bBared from "@/assets/ref/brand_bared.png";
 
-const BRAND_LOGOS: Record<string, { url: string }> = { rawdatain: bRawdatain, abyar: bAbyar, watani: bWatani, bloom: bBloom, bared: bBared };
+const BRAND_LOGOS: Record<string, string> = { rawdatain: bRawdatain, abyar: bAbyar, watani: bWatani, bloom: bBloom, bared: bBared };
 
 const brandsQO = queryOptions({ queryKey: ["brands"], queryFn: () => listBrands() });
 const bestsellersQO = queryOptions({
@@ -100,7 +100,7 @@ function HomePage() {
           </div>
           <Link to="/products" className="relative mx-auto block w-full max-w-sm" aria-label={t("تسوّق الآن", "Shop now")}>
             <div className="absolute inset-6 rounded-full bg-card shadow-2xl" />
-            <img src={heroBottle.url} alt={t("قارورة مياه الروضتين", "Rawdatain water bottle")} className="relative w-full" width={1024} height={1024} />
+            <img src={heroBottle} alt={t("قارورة مياه الروضتين", "Rawdatain water bottle")} className="relative w-full" width={1024} height={1024} />
           </Link>
         </div>
       </section>
@@ -116,7 +116,7 @@ function HomePage() {
           {brands.map((b) => (
             <Link key={b.id} to="/brands/$brand" params={{ brand: b.slug }} className="group rounded-2xl border border-border bg-secondary p-4 transition hover:-translate-y-1 hover:shadow-lg">
               <div className="aspect-square">
-                <img src={BRAND_LOGOS[b.slug]?.url ?? img(b.image_key)} alt={lang === "ar" ? b.name_ar : b.name_en} className="h-full w-full object-contain transition group-hover:scale-105" loading="lazy" width={512} height={512} />
+                <img src={BRAND_LOGOS[b.slug] ?? img(b.image_key)} alt={lang === "ar" ? b.name_ar : b.name_en} className="h-full w-full object-contain transition group-hover:scale-105" loading="lazy" width={512} height={512} />
               </div>
               <div className="mt-2 text-center text-xs text-muted-foreground">{lang === "ar" ? b.tagline_ar : b.tagline_en}</div>
             </Link>

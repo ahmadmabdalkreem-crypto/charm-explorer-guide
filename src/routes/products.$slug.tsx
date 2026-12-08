@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { getProduct, listProducts } from "@/lib/catalog.functions";
 import { addToCart, getWishlist, toggleWishlist } from "@/lib/cart.functions";
+import { ensureCustomerSession } from "@/lib/guest-session";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
@@ -99,14 +100,17 @@ function ProductPage() {
 
   async function onAdd() {
     if (!user) {
-      const redirect = window.location.pathname + window.location.search;
-      toast(t("سجّل دخولك لحفظ السلة", "Sign in to save your cart"), {
-        action: {
-          label: t("تسجيل الدخول", "Sign in"),
-          onClick: () => navigate({ to: "/auth", search: { redirect } }),
-        },
-      });
-      return;
+      const guest = await ensureCustomerSession();
+      if (!guest.ok) {
+        const redirect = window.location.pathname + window.location.search;
+        toast(t("سجّل دخولك لحفظ السلة", "Sign in to save your cart"), {
+          action: {
+            label: t("تسجيل الدخول", "Sign in"),
+            onClick: () => navigate({ to: "/auth", search: { redirect } }),
+          },
+        });
+        return;
+      }
     }
     if (adding) return;
     setAdding(true);
@@ -124,14 +128,17 @@ function ProductPage() {
   }
   async function onWish() {
     if (!user) {
-      const redirect = window.location.pathname + window.location.search;
-      toast(t("سجّل دخولك لحفظ المنتج في المفضلة", "Sign in to save this product to your wishlist"), {
-        action: {
-          label: t("تسجيل الدخول", "Sign in"),
-          onClick: () => navigate({ to: "/auth", search: { redirect } }),
-        },
-      });
-      return;
+      const guest = await ensureCustomerSession();
+      if (!guest.ok) {
+        const redirect = window.location.pathname + window.location.search;
+        toast(t("سجّل دخولك لحفظ المنتج في المفضلة", "Sign in to save this product to your wishlist"), {
+          action: {
+            label: t("تسجيل الدخول", "Sign in"),
+            onClick: () => navigate({ to: "/auth", search: { redirect } }),
+          },
+        });
+        return;
+      }
     }
     if (wishBusy) return;
     setWishBusy(true);

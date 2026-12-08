@@ -55,13 +55,21 @@ function CartPage() {
   if (!loading && !user) {
     return (
       <div className="container-page py-24 text-center">
-        <h1 className="font-display text-3xl">{t("سجّل الدخول لعرض سلتك", "Sign in to view your cart")}</h1>
+        <h1 className="font-display text-3xl">{t("سلتك فارغة", "Your cart is empty")}</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          {t("سلتك محفوظة في حسابك وستكون بانتظارك بعد تسجيل الدخول.", "Your cart is saved to your account and will be waiting after you sign in.")}
+          {t(
+            "أضف منتجاتك للمتابعة — لا تحتاج إلى إنشاء حساب.",
+            "Add your items to continue — no account needed.",
+          )}
         </p>
-        <Link to="/auth" search={{ redirect: "/cart" }} className="mt-6 inline-block rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background">
-          {t("تسجيل الدخول", "Sign in")}
+        <Link to="/products" className="mt-6 inline-block rounded-full bg-gold px-6 py-3 text-sm font-semibold text-gold-foreground">
+          {t("تصفح المنتجات", "Browse products")}
         </Link>
+        <div className="mt-4">
+          <Link to="/auth" search={{ redirect: "/cart" }} className="text-xs text-muted-foreground underline hover:text-foreground">
+            {t("لديك حساب؟ سجّل الدخول", "Have an account? Sign in")}
+          </Link>
+        </div>
       </div>
     );
   }

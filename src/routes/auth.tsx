@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang } from "@/lib/i18n";
+import { isAnonymousUser } from "@/lib/guest-session";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search) => z.object({ redirect: z.string().optional() }).parse(search),
@@ -35,6 +36,7 @@ function AuthPage() {
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
   const destination = safeInternalPath(redirect);
+  const anonymous = isAnonymousUser(user);
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,8 +44,12 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!loading && user && destination) navigate({ to: destination });
-  }, [loading, user, destination, navigate]);
+    if (!loading && user && !anonymous && destination) navigate({ to: destination });
+  }, [loading, user, anonymous, destination, navigate]);
+
+  useEffect(() => {
+    if (anonymous) setMode("signup");
+  }, [anonymous]);
 
   function describeError(message: string) {
     const normalized = message.toLowerCase();
@@ -74,6 +80,19 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
+        if (anonymous) {
+          const { error } = await supabase.auth.updateUser({ email: email.trim(), password });
+          if (error) throw error;
+          toast.success(
+            t(
+              "تم ربط حسابك ببريدك. إن طُلب تأكيد البريد فتحقق منه، وتبقى سلتك وطلباتك محفوظة.",
+              "Your account is linked to your email. If confirmation is requested, check your inbox — your cart and orders stay saved.",
+            ),
+            { duration: 8000 },
+          );
+          navigate({ to: destination ?? "/orders" });
+          return;
+        }
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -100,8 +119,9 @@ function AuthPage() {
       if (error) throw error;
       toast.success(t("تم تسجيل الدخول", "Signed in"));
       navigate({ to: destination ?? "/" });
-    } catch (err: any) {
-      toast.error(describeError(err?.message ?? t("تعذر إكمال الطلب", "Something went wrong")));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err ?? "");
+      toast.error(describeError(message || t("تعذر إكمال الطلب", "Something went wrong")));
     } finally {
       setBusy(false);
     }
@@ -112,7 +132,7 @@ function AuthPage() {
     toast.success(t("تم تسجيل الخروج", "Signed out"));
   }
 
-  if (!loading && user) {
+  if (!loading && user && !anonymous) {
     return (
       <div className="container-page py-16 sm:py-24">
         <div className="mx-auto w-full max-w-md rounded-3xl border border-border/60 bg-card/50 p-6 text-center sm:p-8">
@@ -150,10 +170,15 @@ function AuthPage() {
           {mode === "signin" ? t("تسجيل الدخول", "Sign in") : t("إنشاء حساب", "Create account")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {t(
-            "سجّل الدخول لحفظ سلتك ومفضلتك عبر جميع الأجهزة.",
-            "Sign in to sync your cart and wishlist across devices.",
-          )}
+          {anonymous
+            ? t(
+                "أنت تتصفح كزائر الآن. أنشئ حسابًا لحفظ سلتك وطلباتك، أو تابع الشراء بدون تسجيل.",
+                "You are browsing as a guest. Create an account to keep your cart and orders, or keep shopping without signing in.",
+              )
+            : t(
+                "سجّل الدخول لحفظ سلتك ومفضلتك عبر جميع الأجهزة.",
+                "Sign in to sync your cart and wishlist across devices.",
+              )}
         </p>
         <form onSubmit={onSubmit} className="mt-6 space-y-3">
           <div>
