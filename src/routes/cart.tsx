@@ -52,7 +52,15 @@ function CartPage() {
     }
   }
 
-  if (!loading && !user) {
+  if (loading) {
+    return (
+      <div className="container-page py-24 text-center text-muted-foreground">
+        {t("جارٍ تحميل سلتك…", "Loading your cart…")}
+      </div>
+    );
+  }
+
+  if (!user) {
     return (
       <div className="container-page py-24 text-center">
         <h1 className="font-display text-3xl">{t("سلتك فارغة", "Your cart is empty")}</h1>
