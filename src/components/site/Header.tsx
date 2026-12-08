@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Home, ShoppingBag, ShoppingCart, Heart, Search, User, LayoutDashboard, type LucideIcon } from "lucide-react";
 import { useLang } from "@/lib/i18n";
+import logo from "@/assets/ref/rawdatain_logo.png.asset.json";
 import { useAuth } from "@/hooks/use-auth";
 import { getCart, getWishlist } from "@/lib/cart.functions";
 import { checkIsAdmin } from "@/lib/admin.functions";
@@ -47,17 +48,13 @@ export function Header() {
       <header className="sticky top-0 z-50 border-b border-border/60 bg-card/95 backdrop-blur">
         <div className="bg-topbar text-xs text-topbar-foreground">
           <div className="container-page flex items-center justify-center py-2 text-center sm:justify-between">
-            <span>{t("توصيل مجاني للطلبات بقيمة 20 د.ك أو أكثر", "Free delivery on orders over 20 KWD")}</span>
+            <span>{t("توصيل في اليوم التالي في جميع أنحاء الكويت", "Next-day delivery across Kuwait")}</span>
             <span className="hidden md:inline">{t("مرحبًا بك في الروضتين — مياه طبيعية نقية من قلب الكويت", "Welcome to Rawdatain — pure natural water from the heart of Kuwait")}</span>
           </div>
         </div>
         <div className="container-page flex items-center justify-between gap-2 py-3 sm:gap-4 sm:py-4">
           <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2" aria-label={t("الروضتين — الرئيسية", "Rawdatain — Home")}>
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-gold font-bold text-gold-foreground">R</div>
-            <div className="min-w-0 leading-tight">
-              <div className="truncate font-display text-lg font-bold">{t("الروضتين", "Rawdatain")}</div>
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{t("منذ 1980", "Since 1980")}</div>
-            </div>
+            <img src={logo.url} alt={t("الروضتين", "Al Rawdatain")} className="h-10 w-auto sm:h-12" width={1920} height={741} />
           </Link>
 
           <nav className="hidden items-center gap-1 lg:flex" aria-label={t("التنقل الرئيسي", "Main navigation")}><Navigation /></nav>
