@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useLang } from "@/lib/i18n";
+import logo from "@/assets/ref/rawdatain_logo.png.asset.json";
 
 export function Footer() {
   const { t } = useLang();
@@ -8,8 +9,7 @@ export function Footer() {
       <div className="container-page grid gap-10 py-14 md:grid-cols-4">
         <div>
           <div className="flex items-center gap-2">
-            <div className="grid h-9 w-9 place-items-center rounded-md bg-gold text-gold-foreground font-bold">R</div>
-            <div className="font-display text-lg font-bold">{t("الروضتين", "Rawdatain")}</div>
+            <img src={logo.url} alt={t("الروضتين", "Al Rawdatain")} className="h-12 w-auto" width={1920} height={741} loading="lazy" />
           </div>
           <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
             {t(

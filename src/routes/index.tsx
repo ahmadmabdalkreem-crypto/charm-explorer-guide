@@ -1,12 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, Truck, ShieldCheck, Recycle } from "lucide-react";
+import { ArrowLeft, Truck, ShieldCheck, Recycle, Check } from "lucide-react";
 import { listBrands, listProducts } from "@/lib/catalog.functions";
 import { ProductCard } from "@/components/site/ProductCard";
 import { useLang } from "@/lib/i18n";
 import { img } from "@/lib/images";
-import heroBottle from "@/assets/hero-bottle.jpg";
+import heroBottle from "@/assets/ref/hero_bottle.png.asset.json";
+import bRawdatain from "@/assets/ref/brand_rawdatain.png.asset.json";
+import bAbyar from "@/assets/ref/brand_abyar.png.asset.json";
+import bWatani from "@/assets/ref/brand_watani.png.asset.json";
+import bBloom from "@/assets/ref/brand_bloom.png.asset.json";
+import bBared from "@/assets/ref/brand_bared.png.asset.json";
+
+const BRAND_LOGOS: Record<string, { url: string }> = { rawdatain: bRawdatain, abyar: bAbyar, watani: bWatani, bloom: bBloom, bared: bBared };
 
 const brandsQO = queryOptions({ queryKey: ["brands"], queryFn: () => listBrands() });
 const bestsellersQO = queryOptions({
@@ -56,99 +63,62 @@ function HomePage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 -z-10">
-          <img src={heroBottle} alt="" className="h-full w-full object-cover opacity-70" width={1920} height={1280} />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/40" />
-        </div>
-        <div className="container-page relative flex min-h-[85vh] flex-col justify-between py-10">
-          <div className="flex justify-between text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-            <span>{lang === "ar" ? "مياه معدنية طبيعية · 430 مل · 3°C" : "NATURAL MINERAL WATER · 430ML · 3°C"}</span>
-            <span>{lang === "ar" ? "الروضتين · تأسست 1980 · الكويت" : "RAWDATAIN · EST. 1980 · KUWAIT"}</span>
-          </div>
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="mb-6 inline-flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="h-px w-8 bg-gold" />
+      <section className="relative overflow-hidden bg-linear-to-b from-secondary to-background">
+        <div className="container-page grid items-center gap-10 py-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:py-24">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-gold" />
               {t("توصيل في جميع مناطق الكويت منذ 1980", "Delivering across Kuwait since 1980")}
-              <span className="h-px w-8 bg-gold" />
             </div>
-            <h1 className="font-display text-4xl leading-tight md:text-6xl lg:text-7xl">
+            <h1 className="mt-5 text-4xl font-semibold leading-[1.1] md:text-6xl">
               {lang === "ar" ? (
-                <>مياه من باطن الكويت الجوفي،<br /><em className="text-gold not-italic">تُعبَّأ بعناية.</em></>
+                <>مياه من باطن الكويت الجوفي، <em className="text-gold">تُعبَّأ بعناية.</em></>
               ) : (
-                <>Water from Kuwait&apos;s deep aquifer,<br /><em className="text-gold not-italic">bottled with care.</em></>
+                <>Water from Kuwait&apos;s own aquifer, <em className="text-gold">bottled with care.</em></>
               )}
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-sm text-muted-foreground md:text-base">
+            <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground md:text-lg">
               {t(
-                "مستخرجة من حقل الروضتين على بُعد 100 كم شمال مدينة الكويت، مياه شكّلتها ملايين السنين من أمطار الصحراء والمعادن.",
-                "Drawn from the Rawdatain field 100km north of Kuwait City — shaped over millions of years by desert rainfall and minerals.",
+                "مستخرجة من حقل الروضتين على بُعد 100 كم شمال مدينة الكويت. مياه شكّلتها ملايين السنين من أمطار الصحراء والمعادن والزمن.",
+                "Drawn from the Al-Rawdatain field 100 km north of Kuwait City. Water shaped over millions of years by desert rain, minerals, and time.",
               )}
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
-                to="/products"
-                className="inline-flex items-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-gold hover:text-gold-foreground"
-              >
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/products" className="inline-flex items-center gap-2 rounded-full bg-gold px-6 py-3 text-base font-semibold text-gold-foreground shadow-lg ring-8 ring-accent transition hover:opacity-90">
                 {t("تسوّق الآن", "Shop now")}
                 <ArrowLeft className={"h-4 w-4 " + (lang === "en" ? "rotate-180" : "")} />
               </Link>
-              <Link to="/story" className="inline-flex items-center rounded-full border border-border px-6 py-3 text-sm font-semibold hover:bg-card">
+              <Link to="/story" className="inline-flex items-center rounded-full border border-border bg-card px-6 py-3 text-base font-semibold hover:bg-secondary">
                 {t("قصتنا", "Our story")}
               </Link>
             </div>
-            <div className="mt-8 flex flex-wrap justify-center gap-6 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-gold" /> NSF</span>
-              <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-gold" /> ISO 22000</span>
-              <span className="inline-flex items-center gap-1.5"><Recycle className="h-4 w-4 text-gold" /> {t("PET قابل للتدوير 100%", "100% recyclable PET")}</span>
+            <div className="mt-7 flex flex-wrap gap-6 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-gold" /><b className="text-foreground">NSF</b> {t("معتمدة", "certified")}</span>
+              <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-gold" /><b className="text-foreground">ISO 22000</b></span>
+              <span className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-gold" />{t("PET قابل للتدوير 100%", "100% recyclable PET")}</span>
             </div>
           </div>
-          <div className="flex justify-between text-[10px] uppercase tracking-[0.3em] text-muted-foreground">
-            <span>29.8°N 48.1°E · N. KUWAIT</span>
-            <span>{t("توصيل مجاني +20 د.ك", "FREE DELIVERY +20 KWD")}</span>
-          </div>
+          <Link to="/products" className="relative mx-auto block w-full max-w-sm" aria-label={t("تسوّق الآن", "Shop now")}>
+            <div className="absolute inset-6 rounded-full bg-card shadow-2xl" />
+            <img src={heroBottle.url} alt={t("قارورة مياه الروضتين", "Rawdatain water bottle")} className="relative w-full" width={1024} height={1024} />
+          </Link>
         </div>
       </section>
 
       {/* Brands */}
       <section className="container-page py-20">
-        <div className="mb-10 flex items-end justify-between gap-4">
-          <div>
-            <div className="text-xs uppercase tracking-widest text-gold">{t("تسوّق حسب العلامة", "Shop by brand")}</div>
-            <h2 className="mt-2 text-3xl md:text-4xl">{t("استعرض علاماتنا التجارية", "Explore our brands")}</h2>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              {t(
-                "من الزجاج الفاخر لاحتياجات الضيافة إلى عبوات الاستخدام اليومي، لكل علامة تجارية لحظتها الخاصة.",
-                "From premium glass for hospitality to everyday bottles — every brand has its moment.",
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+        <div className="text-xs font-semibold uppercase tracking-widest text-gold">{t("تسوّق حسب العائلة", "Shop by family")}</div>
+        <h2 className="mt-2 text-3xl font-semibold md:text-5xl">{t("استعرض علاماتنا التجارية", "Explore our brands")}</h2>
+        <p className="mt-3 max-w-2xl text-muted-foreground">
+          {t("من الزجاج الفاخر للضيافة إلى عبوات المنزل اليومية. لكل علامة لحظتها.", "From premium glass for hospitality to everyday household packs. Each brand serves a moment.")}
+        </p>
+        <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {brands.map((b) => (
-            <Link
-              key={b.id}
-              to="/brands/$brand"
-              params={{ brand: b.slug }}
-              className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 transition hover:border-gold/50"
-            >
-              <div className="aspect-[3/4] overflow-hidden">
-                <img
-                  src={img(b.image_key)}
-                  alt={lang === "ar" ? b.name_ar : b.name_en}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  loading="lazy"
-                  width={512}
-                  height={683}
-                />
+            <Link key={b.id} to="/brands/$brand" params={{ brand: b.slug }} className="group rounded-2xl border border-border bg-secondary p-4 transition hover:-translate-y-1 hover:shadow-lg">
+              <div className="aspect-square">
+                <img src={BRAND_LOGOS[b.slug]?.url ?? img(b.image_key)} alt={lang === "ar" ? b.name_ar : b.name_en} className="h-full w-full object-contain transition group-hover:scale-105" loading="lazy" width={512} height={512} />
               </div>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background via-background/70 to-transparent p-4">
-                <div className="text-[10px] uppercase tracking-widest text-gold">
-                  {(lang === "ar" ? b.name_ar : b.name_en).slice(0, 2)}
-                </div>
-                <div className="mt-1 font-display text-lg font-bold">{lang === "ar" ? b.name_ar : b.name_en}</div>
-                <div className="text-xs text-muted-foreground">{lang === "ar" ? b.tagline_ar : b.tagline_en}</div>
-              </div>
+              <div className="mt-2 text-center text-xs text-muted-foreground">{lang === "ar" ? b.tagline_ar : b.tagline_en}</div>
             </Link>
           ))}
         </div>
@@ -169,6 +139,38 @@ function HomePage() {
           {bestsellers.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
+        </div>
+      </section>
+
+      {/* Certifications */}
+      <section className="border-y border-border bg-card py-10">
+        <div className="container-page">
+          <div className="text-center text-xs font-semibold uppercase tracking-widest text-muted-foreground">{t("معتمدة وموثوقة من", "Certified and trusted by")}</div>
+          <div className="mt-6 grid grid-cols-2 gap-6 md:grid-cols-4">
+            {[["NSF", "NSF International", t("سلامة الغذاء والمياه", "Food & Water Safety")], ["ISO", "ISO 22000", t("إدارة سلامة الغذاء", "Food Safety Mgmt.")], ["KS", t("المواصفات الكويتية", "Kuwait Standards"), t("معتمدة من KUCAS", "KUCAS Approved")], ["PET", t("قابلة للتدوير 100%", "100% Recyclable"), t("عبوات PET", "PET Packaging")]].map(([k, n, d]) => (
+              <div key={k} className="flex items-center gap-3">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-accent-foreground">{k}</div>
+                <div className="min-w-0"><div className="font-semibold">{n}</div><div className="text-xs text-muted-foreground">{d}</div></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Source */}
+      <section id="our-story" className="container-page grid gap-10 py-20 md:grid-cols-2">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-widest text-gold">{t("مصدرنا", "Our source")}</div>
+          <h2 className="mt-2 text-3xl font-semibold md:text-5xl">{t("أكثر من أربعة عقود. حقل واحد. صباحات لا تُحصى.", "More than four decades. One aquifer. Countless mornings.")}</h2>
+        </div>
+        <div>
+          <p className="leading-7 text-muted-foreground">{t("من حقل الروضتين للمياه المعدنية الطبيعية، على بُعد 100 كيلومتر شمال مدينة الكويت، منذ عام 1980. المياه التي تشربها اليوم هي نفسها التي تترشّح عبر طبقات الحجر الرملي منذ ملايين السنين، فتتمعدن طبيعيًا قبل أن تصل إلى القارورة.", "From the Al-Rawdatain natural mineral water field, 100 kilometres north of Kuwait City, since 1980. The water you drink today has been filtering through layers of Pleistocene sandstone for millions of years, naturally mineralised before it ever reaches a bottle.")}</p>
+          <div className="mt-8 grid grid-cols-3 gap-4">
+            {[["1980", t("التأسيس", "Founded")], ["36", t("منتجًا", "Products")], ["50km²", t("مساحة الحقل", "Source field")]].map(([v, l]) => (
+              <div key={l}><div className="font-display text-3xl font-semibold text-gold">{v}</div><div className="text-xs uppercase tracking-widest text-muted-foreground">{l}</div></div>
+            ))}
+          </div>
+          <Link to="/story" className="mt-8 inline-flex rounded-full border border-border px-5 py-2.5 font-semibold hover:bg-secondary">{t("اقرأ قصتنا كاملة", "Read our full story")}</Link>
         </div>
       </section>
 

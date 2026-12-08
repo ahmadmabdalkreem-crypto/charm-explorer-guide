@@ -94,7 +94,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
   }
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/50 transition hover:border-gold/50 hover:bg-card">
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:-translate-y-0.5 hover:border-gold/40 hover:shadow-lg">
       {/* One accessible link covers the card; buttons above it stay individually focusable. */}
       <Link
         to="/products/$slug"
@@ -102,7 +102,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
         aria-label={name}
         className="absolute inset-0 z-[1] rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/70 focus-visible:ring-inset"
       />
-      <div className="relative aspect-square overflow-hidden bg-background">
+      <div className="relative aspect-square overflow-hidden bg-product-surface">
         <img
           src={img(product.image_key)}
           alt={name}

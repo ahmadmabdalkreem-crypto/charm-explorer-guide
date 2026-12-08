@@ -160,7 +160,7 @@ function ProductPage() {
         </nav>
 
         <div className="grid gap-10 md:grid-cols-2">
-          <div className="relative overflow-hidden rounded-3xl border border-border/60 bg-card">
+          <div className="relative self-start overflow-hidden rounded-3xl border border-border bg-product-surface md:sticky md:top-32">
             <img
               src={img(product.image_key)}
               alt={lang === "ar" ? product.name_ar : product.name_en}
