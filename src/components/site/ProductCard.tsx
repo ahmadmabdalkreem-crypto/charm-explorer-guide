@@ -67,9 +67,9 @@ export function ProductCard({ product }: { product: ProductDTO }) {
     <Link
       to="/products/$slug"
       params={{ slug: product.slug }}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/50 transition hover:border-gold/50 hover:bg-card"
+      className="group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:-translate-y-0.5 hover:border-gold/40 hover:shadow-lg"
     >
-      <div className="relative aspect-square overflow-hidden bg-background">
+      <div className="relative aspect-square overflow-hidden bg-product-surface">
         <img
           src={img(product.image_key)}
           alt={lang === "ar" ? product.name_ar : product.name_en}
