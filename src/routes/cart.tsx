@@ -66,8 +66,8 @@ function CartPage() {
         <h1 className="font-display text-3xl">{t("سلتك فارغة", "Your cart is empty")}</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           {t(
-            "أضف منتجاتك للمتابعة — لا تحتاج إلى إنشاء حساب.",
-            "Add your items to continue — no account needed.",
+            "أضف منتجاتك للمتابعة، وسنحفظ سلتك تلقائيًا.",
+            "Add your items to continue — your cart is saved automatically.",
           )}
         </p>
         <Link to="/products" className="mt-6 inline-block rounded-full bg-gold px-6 py-3 text-sm font-semibold text-gold-foreground">

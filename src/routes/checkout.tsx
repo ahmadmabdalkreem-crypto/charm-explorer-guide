@@ -173,8 +173,8 @@ function CheckoutPage() {
         <h1 className="mt-5 font-display text-3xl">{t("سلتك جاهزة للمتابعة", "Your cart is ready")}</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           {t(
-            "يمكنك إتمام الطلب بدون إنشاء حساب. أضف منتجاتك أولاً ثم املأ بيانات التوصيل.",
-            "You can check out without an account. Add your items first, then fill in the delivery details.",
+            "أضف منتجاتك أولاً ثم أكمل بيانات التوصيل.",
+            "Add your items first, then complete the delivery details.",
           )}
         </p>
         <Link to="/products" className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">
