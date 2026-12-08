@@ -44,8 +44,8 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur">
-        <div className="border-b border-border/40 bg-card/40 text-xs text-muted-foreground">
+      <header className="sticky top-0 z-50 border-b border-border/60 bg-card/95 backdrop-blur">
+        <div className="bg-topbar text-xs text-topbar-foreground">
           <div className="container-page flex items-center justify-center py-2 text-center sm:justify-between">
             <span>{t("توصيل مجاني للطلبات بقيمة 20 د.ك أو أكثر", "Free delivery on orders over 20 KWD")}</span>
             <span className="hidden md:inline">{t("مرحبًا بك في الروضتين — مياه طبيعية نقية من قلب الكويت", "Welcome to Rawdatain — pure natural water from the heart of Kuwait")}</span>
