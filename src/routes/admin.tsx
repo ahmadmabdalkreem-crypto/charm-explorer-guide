@@ -509,8 +509,13 @@ function ProductsPanel() {
       setEditing(null);
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       qc.invalidateQueries({ queryKey: ["admin-stats"] });
+      // The storefront caches product, brand, cart, and wishlist data by these keys.
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["product"] });
+      qc.invalidateQueries({ queryKey: ["cart"] });
+      qc.invalidateQueries({ queryKey: ["wishlist"] });
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(t("تعذر حفظ المنتج", "Could not save the product"), { description: e?.message });
     }
   }
 
@@ -520,8 +525,13 @@ function ProductsPanel() {
       await deleteFn({ data: { id } });
       toast.success(t("تم الحذف", "Deleted"));
       qc.invalidateQueries({ queryKey: ["admin-products"] });
+      qc.invalidateQueries({ queryKey: ["admin-stats"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["product"] });
+      qc.invalidateQueries({ queryKey: ["cart"] });
+      qc.invalidateQueries({ queryKey: ["wishlist"] });
     } catch (e: any) {
-      toast.error(e.message);
+      toast.error(t("تعذر حذف المنتج", "Could not delete the product"), { description: e?.message });
     }
   }
 
@@ -717,7 +727,12 @@ function BrandsPanel() {
       setEditing(null);
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
       qc.invalidateQueries({ queryKey: ["admin-stats"] });
-    } catch (e: any) { toast.error(e.message); }
+      qc.invalidateQueries({ queryKey: ["brands"] });
+      qc.invalidateQueries({ queryKey: ["brand"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+    } catch (e: any) {
+      toast.error(t("تعذر حفظ العلامة", "Could not save the brand"), { description: e?.message });
+    }
   }
   async function remove(id: string) {
     if (!confirm(t("حذف هذه العلامة؟", "Delete this brand?"))) return;
@@ -725,7 +740,13 @@ function BrandsPanel() {
       await deleteFn({ data: { id } });
       toast.success(t("تم الحذف", "Deleted"));
       qc.invalidateQueries({ queryKey: ["admin-brands"] });
-    } catch (e: any) { toast.error(e.message); }
+      qc.invalidateQueries({ queryKey: ["admin-stats"] });
+      qc.invalidateQueries({ queryKey: ["brands"] });
+      qc.invalidateQueries({ queryKey: ["brand"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
+    } catch (e: any) {
+      toast.error(t("تعذر حذف العلامة", "Could not delete the brand"), { description: e?.message });
+    }
   }
 
   return (

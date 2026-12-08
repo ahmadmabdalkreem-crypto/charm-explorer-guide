@@ -17,3 +17,9 @@
 - [x] Verify wishlist persistence, cart addition, and removal with a signed-in shopper.
 - [x] Improve phone touch targets, bottom navigation, and sticky product/cart/checkout actions.
 - [x] Make product detail pages open from the catalog and verify the phone checkout flow end to end.
+- [x] Return shoppers to the page they came from after sign-in instead of dropping them on the home page.
+- [x] Keep catalog search and sort state in the URL, focus search from the header, and make “show all products” clear the brand filter.
+- [x] Replace raw database errors with friendly bilingual messages across cart, checkout, wishlist, and admin actions.
+- [x] Rework product cards into valid, keyboard-friendly cards with inline add-to-cart and wishlist feedback.
+- [x] Improve checkout form accessibility: linked labels, textarea notes, mobile autofill, and prefilled contact details.
+- [x] Refresh storefront caches after admin catalog edits so product and brand changes appear immediately.

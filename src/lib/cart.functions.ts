@@ -29,7 +29,7 @@ export const getCart = createServerFn({ method: "GET" })
       )
       .eq("user_id", context.userId)
       .order("created_at", { ascending: true });
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to load your cart. Please try again.");
     return (data ?? []).map((r: any) => ({
       id: r.id,
       product_id: r.product_id,
@@ -72,7 +72,7 @@ export const updateCartQty = createServerFn({ method: "POST" })
       .update({ quantity: data.quantity, updated_at: new Date().toISOString() })
       .eq("id", data.id)
       .eq("user_id", context.userId);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to update your cart. Please try again.");
     return { ok: true };
   });
 
@@ -81,7 +81,7 @@ export const removeFromCart = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("cart_items").delete().eq("id", data.id).eq("user_id", context.userId);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to remove this item. Please try again.");
     return { ok: true };
   });
 
@@ -106,7 +106,7 @@ export const getWishlist = createServerFn({ method: "GET" })
       .select("id, product_id, products!inner(slug, name_ar, name_en, price_fils, compare_at_fils, image_key)")
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false });
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to load your wishlist. Please try again.");
     return (data ?? []).map((r: any) => ({ id: r.id, product_id: r.product_id, product: r.products })) as WishlistItemDTO[];
   });
 
@@ -120,19 +120,19 @@ export const toggleWishlist = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .eq("product_id", data.product_id)
       .maybeSingle();
-    if (lookupError) throw new Error(lookupError.message);
+    if (lookupError) throw safeActionError(lookupError, "Unable to update your wishlist. Please try again.");
     if (existing) {
       const { error } = await context.supabase
         .from("wishlist_items")
         .delete()
         .eq("id", existing.id)
         .eq("user_id", context.userId);
-      if (error) throw new Error(error.message);
+      if (error) throw safeActionError(error, "Unable to update your wishlist. Please try again.");
       return { in: false };
     }
     const { error } = await context.supabase
       .from("wishlist_items")
       .insert({ user_id: context.userId, product_id: data.product_id });
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to update your wishlist. Please try again.");
     return { in: true };
   });

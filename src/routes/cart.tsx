@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { getCart, removeFromCart, updateCartQty } from "@/lib/cart.functions";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
@@ -35,12 +37,29 @@ function CartPage() {
     queryFn: () => getCartFn(),
     enabled: !!user,
   });
+  const [busyLine, setBusyLine] = useState<string | null>(null);
+
+  async function mutateLine(id: string, action: () => Promise<unknown>, failureMessage: string) {
+    if (busyLine) return;
+    setBusyLine(id);
+    try {
+      await action();
+    } catch {
+      toast.error(failureMessage);
+    } finally {
+      await qc.invalidateQueries({ queryKey: ["cart"] });
+      setBusyLine(null);
+    }
+  }
 
   if (!loading && !user) {
     return (
       <div className="container-page py-24 text-center">
         <h1 className="font-display text-3xl">{t("سجّل الدخول لعرض سلتك", "Sign in to view your cart")}</h1>
-        <Link to="/auth" className="mt-6 inline-block rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background">
+        <p className="mt-3 text-sm text-muted-foreground">
+          {t("سلتك محفوظة في حسابك وستكون بانتظارك بعد تسجيل الدخول.", "Your cart is saved to your account and will be waiting after you sign in.")}
+        </p>
+        <Link to="/auth" search={{ redirect: "/cart" }} className="mt-6 inline-block rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background">
           {t("تسجيل الدخول", "Sign in")}
         </Link>
       </div>
@@ -79,34 +98,44 @@ function CartPage() {
                   <div className="mt-1 text-sm font-semibold">{formatKWD(l.product.price_fils, lang)}</div>
                 </div>
                 <button
-                  onClick={async () => {
-                    await rmFn({ data: { id: l.id } });
-                    qc.invalidateQueries({ queryKey: ["cart"] });
-                  }}
-                  className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:bg-destructive/20 hover:text-destructive"
+                  onClick={() =>
+                    mutateLine(
+                      l.id,
+                      () => rmFn({ data: { id: l.id } }),
+                      t("تعذر حذف المنتج. حاول مرة أخرى.", "Could not remove this item. Please try again."),
+                    )
+                  }
+                  disabled={busyLine === l.id}
+                  className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:bg-destructive/20 hover:text-destructive disabled:opacity-50"
                   aria-label={t("حذف", "Remove")}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  {busyLine === l.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                 </button>
                 <div className="col-span-2 col-start-2 flex items-center justify-between gap-3">
                   <div className="inline-flex items-center rounded-full border border-border">
                     <button
-                      disabled={l.quantity <= 1}
-                      onClick={async () => {
-                        if (l.quantity <= 1) return;
-                        await updFn({ data: { id: l.id, quantity: l.quantity - 1 } });
-                        qc.invalidateQueries({ queryKey: ["cart"] });
-                      }}
+                      disabled={l.quantity <= 1 || busyLine === l.id}
+                      onClick={() =>
+                        mutateLine(
+                          l.id,
+                          () => updFn({ data: { id: l.id, quantity: l.quantity - 1 } }),
+                          t("تعذر تحديث الكمية. حاول مرة أخرى.", "Could not update the quantity. Please try again."),
+                        )
+                      }
                       className="grid h-11 w-11 place-items-center disabled:opacity-40"
                       aria-label={t("تقليل الكمية", "Decrease quantity")}
                     >−</button>
                     <span className="w-7 text-center text-sm" aria-live="polite">{l.quantity}</span>
                     <button
-                      onClick={async () => {
-                        await updFn({ data: { id: l.id, quantity: l.quantity + 1 } });
-                        qc.invalidateQueries({ queryKey: ["cart"] });
-                      }}
-                      className="grid h-11 w-11 place-items-center"
+                      disabled={busyLine === l.id}
+                      onClick={() =>
+                        mutateLine(
+                          l.id,
+                          () => updFn({ data: { id: l.id, quantity: l.quantity + 1 } }),
+                          t("تعذر تحديث الكمية. حاول مرة أخرى.", "Could not update the quantity. Please try again."),
+                        )
+                      }
+                      className="grid h-11 w-11 place-items-center disabled:opacity-40"
                       aria-label={t("زيادة الكمية", "Increase quantity")}
                     >+</button>
                   </div>

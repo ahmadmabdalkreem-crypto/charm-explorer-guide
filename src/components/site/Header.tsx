@@ -75,12 +75,12 @@ export function Header() {
                 <span className={lang === "ar" ? "rounded bg-foreground px-1.5 text-background" : ""}>عربي</span>
               </span>
             </button>
-            <Link to="/products" className="grid h-11 w-11 place-items-center rounded-md hover:bg-card" aria-label={t("بحث", "Search")}><Search className="h-5 w-5" /></Link>
-            <Link to={user ? "/wishlist" : "/auth"} className="relative hidden h-11 w-11 place-items-center rounded-md hover:bg-card sm:grid" aria-label={t("المفضلة", "Wishlist")}>
+            <Link to="/products" search={{ focus: "search" }} className="grid h-11 w-11 place-items-center rounded-md hover:bg-card" aria-label={t("بحث", "Search")}><Search className="h-5 w-5" /></Link>
+            <Link to="/wishlist" className="relative hidden h-11 w-11 place-items-center rounded-md hover:bg-card sm:grid" aria-label={t("المفضلة", "Wishlist")}>
               <Heart className="h-5 w-5" />
               {wishCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{wishCount}</span>}
             </Link>
-            <Link to={user ? "/cart" : "/auth"} className="relative hidden h-11 w-11 place-items-center rounded-md hover:bg-card sm:grid" aria-label={t("السلة", "Cart")}>
+            <Link to="/cart" className="relative hidden h-11 w-11 place-items-center rounded-md hover:bg-card sm:grid" aria-label={t("السلة", "Cart")}>
               <ShoppingCart className="h-5 w-5" />
               {cartCount > 0 && <span className="absolute -top-0.5 -end-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-gold-foreground">{cartCount}</span>}
             </Link>
@@ -127,8 +127,8 @@ function MobileBottomNav({ cartCount, wishCount, signedIn }: { cartCount: number
       <div className="grid grid-cols-5">
         <MobileNavItem to="/" icon={Home} label={t("الرئيسية", "Home")} exact />
         <MobileNavItem to="/products" icon={ShoppingBag} label={t("تسوّق", "Shop")} />
-        <MobileNavItem to={signedIn ? "/wishlist" : "/auth"} icon={Heart} label={t("المفضلة", "Saved")} badge={wishCount} />
-        <MobileNavItem to={signedIn ? "/cart" : "/auth"} icon={ShoppingCart} label={t("السلة", "Cart")} badge={cartCount} />
+        <MobileNavItem to="/wishlist" icon={Heart} label={t("المفضلة", "Saved")} badge={wishCount} />
+        <MobileNavItem to="/cart" icon={ShoppingCart} label={t("السلة", "Cart")} badge={cartCount} />
         <MobileNavItem to={signedIn ? "/orders" : "/auth"} icon={User} label={signedIn ? t("طلباتي", "Orders") : t("دخول", "Sign in")} />
       </div>
     </nav>

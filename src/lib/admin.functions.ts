@@ -12,7 +12,7 @@ async function ensureAdmin(context: any) {
     .eq("user_id", context.userId)
     .eq("role", "admin")
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw safeActionError(error, "Unable to verify admin access.");
   if (!data) throw new Error("Forbidden: admin only");
 }
 
@@ -52,7 +52,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ensureAdmin(context);
     const { error } = await context.supabase.from("products").upsert(data);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to save this product. Check the details and try again.");
     return { ok: true };
   });
 
@@ -62,7 +62,7 @@ export const deleteProduct = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ensureAdmin(context);
     const { error } = await context.supabase.from("products").delete().eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to delete this product. It may be linked to existing orders.");
     return { ok: true };
   });
 
@@ -95,7 +95,7 @@ export const deleteBrand = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ensureAdmin(context);
     const { error } = await context.supabase.from("brands").delete().eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to delete this brand. Move or delete its products first.");
     return { ok: true };
   });
 
@@ -129,7 +129,7 @@ export const listAdminOrders = createServerFn({ method: "GET" })
       .select(ADMIN_ORDER_SELECT)
       .order("created_at", { ascending: false })
       .limit(250);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to load orders. Please try again.");
     return (data ?? []).map((row: any) => ({ ...row, items: row.order_items ?? [] }));
   });
 
@@ -147,7 +147,7 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       .from("orders")
       .update({ status: data.status, updated_at: new Date().toISOString() })
       .eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to update this order. Please try again.");
     return { ok: true };
   });
 
@@ -174,7 +174,7 @@ export const updateOrderPaymentStatus = createServerFn({ method: "POST" })
       .from("orders")
       .update({ payment_status: data.payment_status, updated_at: new Date().toISOString() })
       .eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to update the payment status. Please try again.");
     return { ok: true };
   });
 
@@ -184,6 +184,6 @@ export const deleteOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ensureAdmin(context);
     const { error } = await (context.supabase as any).from("orders").delete().eq("id", data.id);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to delete this order. Please try again.");
     return { ok: true };
   });

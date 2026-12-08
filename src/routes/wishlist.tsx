@@ -46,8 +46,9 @@ function WishlistPage() {
       await addFn({ data: { product_id: item.product_id, quantity: 1 } });
       await qc.invalidateQueries({ queryKey: ["cart"] });
       toast.success(t("أُضيف إلى السلة وبقي محفوظاً في المفضلة", "Added to cart and kept in your wishlist"));
-    } catch (error: any) {
-      toast.error(error?.message ?? t("تعذر إضافة المنتج", "Could not add the product"));
+    } catch (error) {
+      console.error(error);
+      toast.error(t("تعذر إضافة المنتج", "Could not add the product"));
     } finally {
       setBusyId(null);
     }
@@ -60,8 +61,9 @@ function WishlistPage() {
       await toggleFn({ data: { product_id: item.product_id } });
       await qc.invalidateQueries({ queryKey: ["wishlist"] });
       toast.success(t("تمت الإزالة من المفضلة", "Removed from your wishlist"));
-    } catch (error: any) {
-      toast.error(error?.message ?? t("تعذر إزالة المنتج", "Could not remove the product"));
+    } catch (error) {
+      console.error(error);
+      toast.error(t("تعذر إزالة المنتج", "Could not remove the product"));
     } finally {
       setBusyId(null);
     }
@@ -74,8 +76,9 @@ function WishlistPage() {
       await Promise.all(items.map((item) => addFn({ data: { product_id: item.product_id, quantity: 1 } })));
       await qc.invalidateQueries({ queryKey: ["cart"] });
       toast.success(t("تمت إضافة كل المنتجات المحفوظة إلى السلة", "All saved products were added to your cart"));
-    } catch (error: any) {
-      toast.error(error?.message ?? t("تعذر إضافة بعض المنتجات", "Some products could not be added"));
+    } catch (error) {
+      console.error(error);
+      toast.error(t("تعذر إضافة بعض المنتجات", "Some products could not be added"));
     } finally {
       setAddingAll(false);
     }
@@ -91,7 +94,7 @@ function WishlistPage() {
         <Heart className="mx-auto h-11 w-11 text-gold" />
         <h1 className="mt-5 font-display text-3xl">{t("احفظ منتجاتك المفضلة", "Save your favorite products")}</h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-muted-foreground">{t("سجّل الدخول لتبقى قائمتك محفوظة في حسابك وتعود إليها من أي جهاز.", "Sign in to keep your wishlist saved to your account and return to it from any device.")}</p>
-        <Link to="/auth" className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">{t("تسجيل الدخول", "Sign in")}</Link>
+        <Link to="/auth" search={{ redirect: "/wishlist" }} className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">{t("تسجيل الدخول", "Sign in")}</Link>
       </div>
     );
   }

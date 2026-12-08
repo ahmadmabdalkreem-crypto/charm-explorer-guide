@@ -32,7 +32,15 @@ export const Route = createFileRoute("/")({
     ]);
   },
   component: HomePage,
-  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error instanceof Error ? error.message : String(error)}</div>,
+  errorComponent: ({ error, reset }) => (
+    <div className="container-page py-20 text-center">
+      <h1 className="text-2xl">تعذر تحميل الصفحة · Could not load this page</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <button onClick={reset} className="mt-5 rounded-full border border-gold/50 px-6 py-2.5 text-sm text-gold hover:bg-gold/10">
+        إعادة المحاولة · Try again
+      </button>
+    </div>
+  ),
 });
 
 function HomePage() {

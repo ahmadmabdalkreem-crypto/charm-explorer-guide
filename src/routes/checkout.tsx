@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CreditCard, Wallet, ShieldCheck, ShoppingBag, Truck, Lock } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { getCart } from "@/lib/cart.functions";
 import { createOrder } from "@/lib/orders.functions";
@@ -76,12 +76,28 @@ function CheckoutPage() {
         ? t("تم تسجيل طلبك، والدفع بانتظار التأكيد", "Your order is registered and payment is pending confirmation")
         : t("تم استلام طلبك بنجاح", "Your order has been received"));
       navigate({ to: "/order-confirmation", search: { id: order.id } });
-    } catch (error: any) {
-      toast.error(error?.message ?? t("تعذر تأكيد الطلب", "Could not place the order"));
+    } catch (error: unknown) {
+      console.error(error);
+      toast.error(
+        t(
+          "تعذر تأكيد الطلب. تحقق من بياناتك وحاول مرة أخرى.",
+          "Could not place your order. Check your details and try again.",
+        ),
+      );
     } finally {
       setSubmitting(false);
     }
   }
+
+  const metadata = (user?.user_metadata ?? {}) as Record<string, unknown>;
+  const defaultName =
+    typeof metadata.full_name === "string"
+      ? metadata.full_name
+      : typeof metadata.name === "string"
+        ? metadata.name
+        : "";
+  const defaultPhone =
+    user?.phone ?? (typeof metadata.phone === "string" ? metadata.phone : "");
 
   if (!authLoading && !user) {
     return (
@@ -89,7 +105,7 @@ function CheckoutPage() {
         <ShoppingBag className="mx-auto h-10 w-10 text-gold" />
         <h1 className="mt-5 font-display text-3xl">{t("سجّل الدخول لإتمام طلبك", "Sign in to complete your order")}</h1>
         <p className="mt-3 text-sm text-muted-foreground">{t("سلتك محفوظة في حسابك وستكون بانتظارك.", "Your cart is saved to your account and will be waiting for you.")}</p>
-        <Link to="/auth" className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">
+        <Link to="/auth" search={{ redirect: "/checkout" }} className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">
           {t("تسجيل الدخول", "Sign in")}
         </Link>
       </div>
@@ -129,8 +145,8 @@ function CheckoutPage() {
               <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("معلومات التواصل", "Contact details")}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Field label={t("الاسم الكامل", "Full name")} name="name" required minLength={2} maxLength={120} />
-                  <Field label={t("رقم الهاتف", "Phone number")} name="phone" type="tel" required minLength={8} maxLength={24} placeholder="+965 ..." dir="ltr" />
+                  <Field label={t("الاسم الكامل", "Full name")} name="name" required minLength={2} maxLength={120} autoComplete="name" defaultValue={defaultName} />
+                  <Field label={t("رقم الهاتف", "Phone number")} name="phone" type="tel" required minLength={8} maxLength={24} placeholder="+965 ..." dir="ltr" autoComplete="tel" inputMode="tel" defaultValue={defaultPhone} />
                 </div>
               </div>
 
@@ -138,16 +154,16 @@ function CheckoutPage() {
                 <h2 className="mb-4 text-lg">{t("عنوان التوصيل", "Delivery address")}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-xs text-muted-foreground">{t("المنطقة", "Area")} <span className="text-destructive">*</span></label>
-                    <select name="area" required className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold">
+                    <label htmlFor="checkout-area" className="mb-1.5 block text-xs text-muted-foreground">{t("المنطقة", "Area")} <span className="text-destructive">*</span></label>
+                    <select id="checkout-area" name="area" required autoComplete="address-level2" className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold">
                       <option value="">{t("اختر المنطقة", "Select area")}</option>
                       {AREAS.map((area) => <option key={area} value={area}>{area}</option>)}
                     </select>
                   </div>
-                  <Field label={t("القطعة", "Block")} name="block" required maxLength={40} />
-                  <Field label={t("الشارع", "Street")} name="street" required maxLength={160} />
-                  <Field label={t("رقم المنزل", "House number")} name="house" required maxLength={40} />
-                  <Field label={t("ملاحظات (اختياري)", "Notes (optional)")} name="notes" maxLength={500} placeholder={t("علامة مميزة، طابق…", "Landmark, floor…")} />
+                  <Field label={t("القطعة", "Block")} name="block" required maxLength={40} autoComplete="off" />
+                  <Field label={t("الشارع", "Street")} name="street" required maxLength={160} autoComplete="address-line1" />
+                  <Field label={t("رقم المنزل", "House number")} name="house" required maxLength={40} autoComplete="off" />
+                  <Field label={t("ملاحظات (اختياري)", "Notes (optional)")} name="notes" maxLength={500} placeholder={t("علامة مميزة، طابق…", "Landmark, floor…")} as="textarea" />
                 </div>
               </div>
 
@@ -219,11 +235,68 @@ function CheckoutPage() {
   );
 }
 
-function Field({ label, name, type = "text", required, placeholder, minLength, maxLength, dir }: { label: string; name: string; type?: string; required?: boolean; placeholder?: string; minLength?: number; maxLength?: number; dir?: "ltr" | "rtl" }) {
+function Field({
+  label,
+  name,
+  type = "text",
+  required,
+  placeholder,
+  minLength,
+  maxLength,
+  dir,
+  autoComplete,
+  inputMode,
+  defaultValue,
+  as = "input",
+}: {
+  label: string;
+  name: string;
+  type?: string;
+  required?: boolean;
+  placeholder?: string;
+  minLength?: number;
+  maxLength?: number;
+  dir?: "ltr" | "rtl";
+  autoComplete?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  defaultValue?: string;
+  as?: "input" | "textarea";
+}) {
+  const id = useId();
+  const className = "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold";
   return (
-    <div>
-      <label className="mb-1.5 block text-xs text-muted-foreground">{label}{required && <span className="text-destructive"> *</span>}</label>
-      <input name={name} type={type} required={required} placeholder={placeholder} minLength={minLength} maxLength={maxLength} dir={dir} className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-gold" />
+    <div className={as === "textarea" ? "md:col-span-2" : undefined}>
+      <label htmlFor={id} className="mb-1.5 block text-xs text-muted-foreground">
+        {label}
+        {required && <span className="text-destructive"> *</span>}
+      </label>
+      {as === "textarea" ? (
+        <textarea
+          id={id}
+          name={name}
+          required={required}
+          placeholder={placeholder}
+          maxLength={maxLength}
+          rows={3}
+          defaultValue={defaultValue}
+          className={`${className} resize-y`}
+        />
+      ) : (
+        <input
+          id={id}
+          name={name}
+          type={type}
+          required={required}
+          placeholder={placeholder}
+          minLength={minLength}
+          maxLength={maxLength}
+          dir={dir}
+          autoComplete={autoComplete}
+          inputMode={inputMode}
+          defaultValue={defaultValue}
+          className={className}
+        />
+      )}
     </div>
   );
 }

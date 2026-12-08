@@ -1,7 +1,7 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Heart, ShoppingCart, ShieldCheck, Recycle, Truck } from "lucide-react";
+import { Heart, Loader2, ShoppingCart, ShieldCheck, Recycle, Truck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { getProduct, listProducts } from "@/lib/catalog.functions";
@@ -36,22 +36,39 @@ export const Route = createFileRoute("/products/$slug")({
           { property: "og:type", content: "website" },
           { name: "twitter:card", content: "summary" },
         ]
-      : [{ title: "Product not found" }, { name: "robots", content: "noindex" }],
+      : [{ title: "المنتج غير موجود · Product not found" }, { name: "robots", content: "noindex" }],
   }),
   component: ProductPage,
   notFoundComponent: () => (
     <div className="container-page py-20 text-center">
-      <h1 className="text-2xl">Product not found</h1>
-      <Link to="/products" className="mt-4 inline-block text-gold underline">Back to products</Link>
+      <h1 className="text-2xl">لم نعثر على هذا المنتج · Product not found</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        قد يكون المنتج غير متوفر أو تم تغيير رابطه. · This product may be unavailable or its link changed.
+      </p>
+      <Link to="/products" className="mt-5 inline-block rounded-full border border-gold/50 px-6 py-2.5 text-sm text-gold hover:bg-gold/10">
+        تصفح كل المنتجات · Browse products
+      </Link>
     </div>
   ),
-  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error instanceof Error ? error.message : String(error)}</div>,
+  errorComponent: ({ error, reset }) => (
+    <div className="container-page py-20 text-center">
+      <h1 className="text-2xl">تعذر تحميل المنتج · Could not load this product</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <button
+        onClick={reset}
+        className="mt-5 rounded-full border border-gold/50 px-6 py-2.5 text-sm text-gold hover:bg-gold/10"
+      >
+        إعادة المحاولة · Try again
+      </button>
+    </div>
+  ),
 });
 
 function ProductPage() {
   const { slug } = Route.useParams();
   const { lang, t } = useLang();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const getProductFn = useServerFn(getProduct);
   const listProductsFn = useServerFn(listProducts);
@@ -60,6 +77,7 @@ function ProductPage() {
   const getWishlistFn = useServerFn(getWishlist);
   const [qty, setQty] = useState(1);
   const [wishBusy, setWishBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   const { data: wishlist = [] } = useQuery({
     queryKey: ["wishlist", user?.id ?? "anon"],
     queryFn: () => getWishlistFn(),
@@ -67,11 +85,12 @@ function ProductPage() {
   });
 
   const { data: product } = useSuspenseQuery({ ...productQO(slug), queryFn: () => getProductFn({ data: { slug } }) });
-  if (!product) return null;
+  const brandSlug = product?.brand_slug ?? "";
   const { data: related } = useSuspenseQuery({
-    ...relatedQO(product.brand_slug),
-    queryFn: () => listProductsFn({ data: { brand: product.brand_slug, limit: 4 } }),
+    ...relatedQO(brandSlug),
+    queryFn: () => listProductsFn({ data: brandSlug ? { brand: brandSlug, limit: 4 } : { limit: 4 } }),
   });
+  if (!product) return null;
 
   const isSaved = wishlist.some((item) => item.product_id === product.id);
   const discount = product.compare_at_fils
@@ -80,20 +99,38 @@ function ProductPage() {
 
   async function onAdd() {
     if (!user) {
-      toast(t("سجّل دخولك لحفظ السلة", "Sign in to save your cart"));
+      const redirect = window.location.pathname + window.location.search;
+      toast(t("سجّل دخولك لحفظ السلة", "Sign in to save your cart"), {
+        action: {
+          label: t("تسجيل الدخول", "Sign in"),
+          onClick: () => navigate({ to: "/auth", search: { redirect } }),
+        },
+      });
       return;
     }
+    if (adding) return;
+    setAdding(true);
     try {
       await addFn({ data: { product_id: product!.id, quantity: qty } });
       qc.invalidateQueries({ queryKey: ["cart"] });
-      toast.success(t("أُضيف إلى السلة", "Added to cart"));
-    } catch (e: any) {
-      toast.error(e.message);
+      toast.success(t("أُضيف إلى السلة", "Added to cart"), {
+        action: { label: t("عرض السلة", "View cart"), onClick: () => navigate({ to: "/cart" }) },
+      });
+    } catch {
+      toast.error(t("تعذر إضافة المنتج. حاول مرة أخرى.", "Could not add this item. Please try again."));
+    } finally {
+      setAdding(false);
     }
   }
   async function onWish() {
     if (!user) {
-      toast(t("سجّل دخولك لحفظ المنتج في المفضلة", "Sign in to save this product to your wishlist"));
+      const redirect = window.location.pathname + window.location.search;
+      toast(t("سجّل دخولك لحفظ المنتج في المفضلة", "Sign in to save this product to your wishlist"), {
+        action: {
+          label: t("تسجيل الدخول", "Sign in"),
+          onClick: () => navigate({ to: "/auth", search: { redirect } }),
+        },
+      });
       return;
     }
     if (wishBusy) return;
@@ -102,8 +139,8 @@ function ProductPage() {
       const result = await wishFn({ data: { product_id: product!.id } });
       await qc.invalidateQueries({ queryKey: ["wishlist"] });
       toast.success(result.in ? t("تم الحفظ في المفضلة", "Saved to your wishlist") : t("تمت الإزالة من المفضلة", "Removed from your wishlist"));
-    } catch (e: any) {
-      toast.error(e.message);
+    } catch {
+      toast.error(t("تعذر تحديث المفضلة. حاول مرة أخرى.", "Could not update your wishlist. Please try again."));
     } finally {
       setWishBusy(false);
     }
@@ -180,10 +217,12 @@ function ProductPage() {
               </button>
               <button
                 onClick={onAdd}
-                className="order-3 inline-flex min-h-11 flex-1 basis-full items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-gold hover:text-gold-foreground sm:order-none sm:basis-auto"
+                disabled={adding}
+                aria-busy={adding}
+                className="order-3 inline-flex min-h-11 flex-1 basis-full items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-gold hover:text-gold-foreground disabled:opacity-60 sm:order-none sm:basis-auto"
               >
-                <ShoppingCart className="h-4 w-4" />
-                {t("أضف إلى السلة", "Add to cart")}
+                {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
+                {adding ? t("جارٍ الإضافة…", "Adding…") : t("أضف إلى السلة", "Add to cart")}
               </button>
             </div>
 
@@ -225,10 +264,12 @@ function ProductPage() {
           </div>
           <button
             onClick={onAdd}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground hover:opacity-90"
+            disabled={adding}
+            aria-busy={adding}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground hover:opacity-90 disabled:opacity-60"
           >
-            <ShoppingCart className="h-4 w-4" />
-            {t("أضف إلى السلة", "Add to cart")}
+            {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingCart className="h-4 w-4" />}
+            {adding ? t("جارٍ الإضافة…", "Adding…") : t("أضف إلى السلة", "Add to cart")}
           </button>
         </div>
       </div>

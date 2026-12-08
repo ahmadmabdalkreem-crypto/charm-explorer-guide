@@ -28,16 +28,24 @@ export const Route = createFileRoute("/brands/$brand")({
           { property: "og:type", content: "website" },
           { name: "twitter:card", content: "summary" },
         ]
-      : [{ title: "Brand not found" }, { name: "robots", content: "noindex" }],
+      : [{ title: "العلامة غير موجودة · Brand not found" }, { name: "robots", content: "noindex" }],
   }),
   component: BrandPage,
   notFoundComponent: () => (
     <div className="container-page py-20 text-center">
-      <h1 className="text-2xl">Brand not found</h1>
-      <Link to="/products" className="mt-4 inline-block text-gold underline">All products</Link>
+      <h1 className="text-2xl">لم نعثر على هذه العلامة · Brand not found</h1>
+      <Link to="/products" className="mt-4 inline-block text-gold underline">كل المنتجات · All products</Link>
     </div>
   ),
-  errorComponent: ({ error }) => <div className="container-page py-20 text-center text-muted-foreground">{error instanceof Error ? error.message : String(error)}</div>,
+  errorComponent: ({ error, reset }) => (
+    <div className="container-page py-20 text-center">
+      <h1 className="text-2xl">تعذر تحميل العلامة · Could not load this brand</h1>
+      <p className="mt-2 text-sm text-muted-foreground">{error instanceof Error ? error.message : String(error)}</p>
+      <button onClick={reset} className="mt-5 rounded-full border border-gold/50 px-6 py-2.5 text-sm text-gold hover:bg-gold/10">
+        إعادة المحاولة · Try again
+      </button>
+    </div>
+  ),
 });
 
 function BrandPage() {
@@ -69,7 +77,11 @@ function BrandPage() {
       </section>
 
       <section className="container-page py-10">
-        <div className="mb-6 text-sm text-muted-foreground">{products.length} {t("منتج", "products")}</div>
+        <div className="mb-6 text-sm text-muted-foreground">
+          {lang === "ar"
+            ? `${products.length} منتج`
+            : `${products.length} ${products.length === 1 ? "product" : "products"}`}
+        </div>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {products.map((p) => (
             <ProductCard key={p.id} product={p} />

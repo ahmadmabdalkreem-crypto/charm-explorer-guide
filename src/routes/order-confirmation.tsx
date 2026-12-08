@@ -42,7 +42,7 @@ function OrderConfirmationPage() {
     return (
       <div className="container-page py-24 text-center">
         <h1 className="font-display text-3xl">{t("سجّل الدخول لعرض طلبك", "Sign in to view your order")}</h1>
-        <Link to="/auth" className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">{t("تسجيل الدخول", "Sign in")}</Link>
+        <Link to="/auth" search={{ redirect: "/orders" }} className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">{t("تسجيل الدخول", "Sign in")}</Link>
       </div>
     );
   }

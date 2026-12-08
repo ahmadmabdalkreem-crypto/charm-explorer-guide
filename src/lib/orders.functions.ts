@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { paymentMethodSchema, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
+import { safeActionError } from "@/lib/safe-error";
 
 export type OrderStatus = "new" | "processing" | "delivered" | "cancelled";
 
@@ -67,7 +68,7 @@ export const createOrder = createServerFn({ method: "POST" })
       p_notes: data.notes ?? null,
       p_payment_method: data.payment_method,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Could not place your order. Check your details and try again.");
 
     const { data: row, error: readError } = await (context.supabase as any)
       .from("orders")
@@ -75,7 +76,7 @@ export const createOrder = createServerFn({ method: "POST" })
       .eq("id", orderId)
       .eq("user_id", context.userId)
       .single();
-    if (readError) throw new Error(readError.message);
+    if (readError) throw safeActionError(readError, "Your order was received but could not be loaded. Please open your orders.");
     return mapOrder(row);
   });
 
@@ -88,7 +89,7 @@ export const listMyOrders = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(100);
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to load your orders. Please try again.");
     return ((data ?? []) as any[]).map(mapOrder);
   });
 
@@ -102,6 +103,6 @@ export const getOrder = createServerFn({ method: "GET" })
       .eq("id", data.id)
       .eq("user_id", context.userId)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) throw safeActionError(error, "Unable to load this order. Please try again.");
     return row ? mapOrder(row) : null;
   });

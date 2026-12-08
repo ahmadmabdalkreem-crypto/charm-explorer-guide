@@ -64,7 +64,7 @@ function OrdersPage() {
         <Package className="mx-auto h-11 w-11 text-gold" />
         <h1 className="mt-5 font-display text-3xl">{t("سجّل الدخول لعرض طلباتك", "Sign in to view your orders")}</h1>
         <p className="mt-3 text-sm text-muted-foreground">{t("ستجد هنا حالة الدفع والتجهيز والتوصيل لكل طلب.", "Track payment, preparation, and delivery for every order here.")}</p>
-        <Link to="/auth" className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">{t("تسجيل الدخول", "Sign in")}</Link>
+        <Link to="/auth" search={{ redirect: "/orders" }} className="mt-6 inline-block rounded-full bg-gold px-7 py-3 text-sm font-semibold text-gold-foreground">{t("تسجيل الدخول", "Sign in")}</Link>
       </div>
     );
   }
