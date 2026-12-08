@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Package, ArrowLeft, MapPin } from "lucide-react";
 import { z } from "zod";
 import { getOrder } from "@/lib/orders.functions";
-import { orderPaymentBrand } from "@/lib/order-payment";
+import { orderPaymentBrand, splitOrderNotes } from "@/lib/order-payment";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
 
@@ -58,6 +58,8 @@ function OrderConfirmationPage() {
     );
   }
 
+  const { customerNotes } = splitOrderNotes(order.notes);
+
   return (
     <section className="container-page py-12 md:py-20">
       <div className="mx-auto max-w-3xl rounded-3xl border border-border/60 bg-card/40 p-6 md:p-10">
@@ -102,7 +104,7 @@ function OrderConfirmationPage() {
           </div>
           <div>
             <h2 className="flex items-center gap-2 text-base"><MapPin className="h-4 w-4 text-gold" /> {t("عنوان التوصيل", "Delivery address")}</h2>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">{order.customer_name}<br />{order.area}، {t("قطعة", "Block")} {order.block}، {order.street}، {t("منزل", "House")} {order.house}<br /><span dir="ltr">{order.phone}</span>{order.notes && <><br />{order.notes}</>}</p>
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">{order.customer_name}<br />{order.area}، {t("قطعة", "Block")} {order.block}، {order.street}، {t("منزل", "House")} {order.house}<br /><span dir="ltr">{order.phone}</span>{customerNotes && <><br />{customerNotes}</>}</p>
           </div>
         </div>
 

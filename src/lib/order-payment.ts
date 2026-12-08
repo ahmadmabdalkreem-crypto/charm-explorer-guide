@@ -27,3 +27,15 @@ export function orderPaymentBrand(order: {
   if (order.payment_method === "cod") return "cod";
   return order.notes?.includes("[CARD]") ? "card" : "knet";
 }
+
+/** Removes the internal card-summary line so customers only see their own notes. */
+export function splitOrderNotes(notes?: string | null): { customerNotes: string; last4: string | null } {
+  const lines = (notes ?? "").split("\n");
+  const cardLine = lines.find((line) => line.startsWith("[KNET]") || line.startsWith("[CARD]"));
+  const customerNotes = lines
+    .filter((line) => !line.startsWith("[KNET]") && !line.startsWith("[CARD]"))
+    .join("\n")
+    .trim();
+  const last4 = cardLine?.match(/\*{4}\s*(\d{4})/)?.[1] ?? null;
+  return { customerNotes, last4 };
+}
