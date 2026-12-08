@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, LogOut, Package, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { listMyOrders, type OrderDTO, type OrderStatus } from "@/lib/orders.functions";
-import type { PaymentStatus } from "@/lib/order-payment";
+import { orderPaymentBrand, type PaymentStatus } from "@/lib/order-payment";
 import { useAuth } from "@/hooks/use-auth";
 import { formatKWD, useLang } from "@/lib/i18n";
 import { isAnonymousUser } from "@/lib/guest-session";
@@ -112,9 +112,10 @@ function OrdersPage() {
         <div className="mt-8 space-y-4">
           {orders.map((order) => {
             const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
-            const paymentLabel = order.payment_method === "knet" && order.payment_status === "pending"
+            const brand = orderPaymentBrand(order);
+            const paymentLabel = order.payment_status === "pending" && brand !== "cod"
               ? t("قيد المراجعة", "Under review")
-              : order.payment_method === "cod" && order.payment_status === "pending"
+              : brand === "cod" && order.payment_status === "pending"
                 ? t("يدفع عند الاستلام", "Pay on delivery")
                 : t(PAYMENT_STATUS[order.payment_status].ar, PAYMENT_STATUS[order.payment_status].en);
             return (
@@ -129,7 +130,7 @@ function OrdersPage() {
                 <div className="mt-5 grid grid-cols-2 gap-4 border-t border-border/40 pt-4 text-sm md:grid-cols-4">
                   <div><div className="text-xs text-muted-foreground">{t("المنتجات", "Items")}</div><div className="mt-1 font-semibold">{itemCount}</div></div>
                   <div><div className="text-xs text-muted-foreground">{t("الإجمالي", "Total")}</div><div className="mt-1 font-semibold">{formatKWD(order.total_fils, lang)}</div></div>
-                  <div><div className="text-xs text-muted-foreground">{t("طريقة الدفع", "Payment method")}</div><div className="mt-1 font-semibold">{order.payment_method === "knet" ? "KNET" : t("عند الاستلام", "Cash on delivery")}</div></div>
+                  <div><div className="text-xs text-muted-foreground">{t("طريقة الدفع", "Payment method")}</div><div className="mt-1 font-semibold">{brand === "card" ? t("بطاقة بنكية", "Bank card") : brand === "knet" ? "KNET" : t("عند الاستلام", "Cash on delivery")}</div></div>
                   <div><div className="text-xs text-muted-foreground">{t("حالة الدفع", "Payment status")}</div><div className="mt-1 font-semibold">{paymentLabel}</div></div>
                 </div>
                 <div className="mt-4 flex items-center justify-end gap-1 text-xs text-gold">

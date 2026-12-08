@@ -24,5 +24,5 @@
 - [x] Improve checkout form accessibility: linked labels, textarea notes, mobile autofill, and prefilled contact details.
 - [x] Refresh storefront caches after admin catalog edits so product and brand changes appear immediately.
 - [x] Let shoppers browse, add to cart, and check out without creating an account (silent anonymous session, with sign-in as fallback).
-- [x] Show cash on delivery as currently unavailable and add a KNET card step that moves the order to “under review” without storing full card numbers.
+- [x] Show cash on delivery as currently unavailable and add KNET and bank-card steps that move the order to “under review” without storing full card numbers.
 - [x] Bundle brand, logo, and hero images with the app so local previews match production.

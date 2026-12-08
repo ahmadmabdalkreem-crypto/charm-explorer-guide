@@ -14,3 +14,16 @@ export function countsTowardSales(order: {
   if (order.status === "cancelled") return false;
   return order.payment_method === "cod" || order.payment_status === "paid";
 }
+
+/**
+ * Card orders are stored under the existing `knet` method because the database
+ * constraint only allows `cod` and `knet`. The notes marker keeps KNET and
+ * international cards distinguishable in the admin and customer views.
+ */
+export function orderPaymentBrand(order: {
+  payment_method: PaymentMethod;
+  notes?: string | null;
+}): "cod" | "knet" | "card" {
+  if (order.payment_method === "cod") return "cod";
+  return order.notes?.includes("[CARD]") ? "card" : "knet";
+}

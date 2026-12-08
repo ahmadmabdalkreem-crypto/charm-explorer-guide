@@ -9,7 +9,7 @@ import type { OrderDTO, OrderStatus } from "@/lib/orders.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
-import { countsTowardSales, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
+import { countsTowardSales, orderPaymentBrand, type PaymentMethod, type PaymentStatus } from "@/lib/order-payment";
 import { listBrands, listProducts, type BrandDTO, type ProductDTO } from "@/lib/catalog.functions";
 import {
   checkIsAdmin,
@@ -389,7 +389,7 @@ function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderD
             const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
             return (
               <tr key={order.id} className="border-t border-border/40 align-top hover:bg-card/30">
-                <td className="p-3"><div className="font-semibold text-gold" dir="ltr">{order.order_number}</div><div className="mt-1 text-[10px] text-muted-foreground">{order.payment_method === "cod" ? t("عند الاستلام", "COD") : "KNET"}</div></td>
+                <td className="p-3"><div className="font-semibold text-gold" dir="ltr">{order.order_number}</div><div className="mt-1 text-[10px] text-muted-foreground">{orderPaymentBrand(order) === "cod" ? t("عند الاستلام", "COD") : orderPaymentBrand(order) === "card" ? t("بطاقة", "Card") : "KNET"}</div></td>
                 <td className="p-3"><div className="font-medium">{order.customer_name}</div><div className="text-xs text-muted-foreground" dir="ltr">{order.phone}</div>{!compact && <div className="mt-1 max-w-48 text-[11px] leading-5 text-muted-foreground">{order.area}، {order.block}، {order.street}، {order.house}</div>}{order.notes && <div className="mt-2 max-w-56 whitespace-pre-wrap break-words rounded-md border border-gold/30 bg-gold/5 p-2 text-[11px] leading-5"><span className="font-semibold text-gold">{t("ملاحظات العميل: ", "Customer notes: ")}</span>{order.notes}</div>}</td>
                 <td className="p-3">{order.area}</td>
                 <td className="p-3">{itemCount}</td>

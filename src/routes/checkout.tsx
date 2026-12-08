@@ -9,7 +9,6 @@ import { createOrder } from "@/lib/orders.functions";
 import { useAuth } from "@/hooks/use-auth";
 import { useLang, formatKWD } from "@/lib/i18n";
 import { calculateDeliveryFils, FREE_DELIVERY_THRESHOLD_FILS } from "@/lib/order-pricing";
-import type { PaymentMethod } from "@/lib/order-payment";
 import cartHero from "@/assets/cart-hero.jpg";
 
 export const Route = createFileRoute("/checkout")({
@@ -83,7 +82,7 @@ function CheckoutPage() {
   const getCartFn = useServerFn(getCart);
   const createOrderFn = useServerFn(createOrder);
   const [submitting, setSubmitting] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("knet");
+  const [cardMethod, setCardMethod] = useState<"knet" | "card">("knet");
   const [card, setCard] = useState({ holder: "", number: "", expiry: "" });
 
   const { data: cart = [], isLoading } = useQuery({
@@ -101,26 +100,21 @@ function CheckoutPage() {
     event.preventDefault();
     if (!cart.length || submitting) return;
 
-    if (paymentMethod === "knet") {
-      if (card.holder.trim().length < 3) {
-        toast.error(t("أدخل اسم حامل البطاقة", "Enter the cardholder name"));
-        return;
-      }
-      if (!luhnCheck(card.number)) {
-        toast.error(t("رقم بطاقة KNET غير صالح", "That KNET card number is not valid"));
-        return;
-      }
-      if (!expiryIsValid(card.expiry)) {
-        toast.error(t("تاريخ انتهاء البطاقة غير صالح", "That card expiry date is not valid"));
-        return;
-      }
+    if (card.holder.trim().length < 3) {
+      toast.error(t("أدخل اسم حامل البطاقة", "Enter the cardholder name"));
+      return;
+    }
+    if (!luhnCheck(card.number)) {
+      toast.error(t("رقم البطاقة غير صالح", "That card number is not valid"));
+      return;
+    }
+    if (!expiryIsValid(card.expiry)) {
+      toast.error(t("تاريخ انتهاء البطاقة غير صالح", "That card expiry date is not valid"));
+      return;
     }
 
     const form = new FormData(event.currentTarget);
-    const cardSummary =
-      paymentMethod === "knet"
-        ? `KNET • **** ${digitsOnly(card.number).slice(-4)} • ${formatExpiry(card.expiry)} • ${card.holder.trim()}`
-        : "";
+    const cardSummary = `${cardMethod === "card" ? "[CARD]" : "[KNET]"} • **** ${digitsOnly(card.number).slice(-4)} • ${formatExpiry(card.expiry)} • ${card.holder.trim()}`;
     const notes = [String(form.get("notes") ?? "").trim(), cardSummary].filter(Boolean).join("\n").slice(0, 500);
 
     setSubmitting(true);
@@ -134,14 +128,17 @@ function CheckoutPage() {
           street: String(form.get("street") ?? ""),
           house: String(form.get("house") ?? ""),
           notes,
-          payment_method: paymentMethod,
+          payment_method: "knet",
         },
       });
       await qc.invalidateQueries({ queryKey: ["cart"] });
       qc.invalidateQueries({ queryKey: ["admin-orders"] });
-      toast.success(paymentMethod === "knet"
-        ? t("تم استلام طلبك وهو الآن قيد المراجعة — لم يتم خصم أي مبلغ", "Your order is under review — no amount has been charged")
-        : t("تم استلام طلبك بنجاح", "Your order has been received"));
+      toast.success(
+        t(
+          "تم استلام طلبك وهو الآن قيد المراجعة — لم يتم خصم أي مبلغ",
+          "Your order is under review — no amount has been charged",
+        ),
+      );
       navigate({ to: "/order-confirmation", search: { id: order.id } });
     } catch (error: unknown) {
       console.error(error);
@@ -246,7 +243,7 @@ function CheckoutPage() {
 
               <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("طريقة الدفع", "Payment method")}</h2>
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-3 md:grid-cols-3">
                   <div aria-disabled="true" className="flex items-center gap-3 rounded-xl border border-border/40 bg-muted/20 p-4 opacity-60">
                     <input type="radio" name="payment_method" value="cod" disabled checked={false} className="h-4 w-4 shrink-0" />
                     <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted"><Wallet className="h-5 w-5" /></div>
@@ -257,64 +254,69 @@ function CheckoutPage() {
                           {t("غير متوفر حالياً", "Currently unavailable")}
                         </span>
                       </div>
-                      <div className="mt-1 text-xs text-muted-foreground">{t("غير متاح مؤقتًا — يرجى اختيار KNET.", "Temporarily unavailable — please choose KNET.")}</div>
+                      <div className="mt-1 text-xs text-muted-foreground">{t("غير متاح مؤقتًا.", "Temporarily unavailable.")}</div>
                     </div>
                   </div>
-                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "knet" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
-                    <input type="radio" name="payment_method" value="knet" checked={paymentMethod === "knet"} onChange={() => setPaymentMethod("knet")} className="h-4 w-4 shrink-0 accent-gold" />
-                    <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${paymentMethod === "knet" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
-                    <div><div className="text-sm font-semibold">KNET</div><div className="mt-1 text-xs text-muted-foreground">{t("أدخل بيانات البطاقة ثم نراجع الدفع يدويًا", "Enter your card details, then we review the payment manually")}</div></div>
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${cardMethod === "knet" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
+                    <input type="radio" name="payment_method" value="knet" checked={cardMethod === "knet"} onChange={() => setCardMethod("knet")} className="h-4 w-4 shrink-0 accent-gold" />
+                    <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${cardMethod === "knet" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
+                    <div><div className="text-sm font-semibold">KNET</div><div className="mt-1 text-xs text-muted-foreground">{t("بطاقة كي نت المحلية", "Local KNET card")}</div></div>
+                  </label>
+                  <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${cardMethod === "card" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
+                    <input type="radio" name="payment_method" value="card" checked={cardMethod === "card"} onChange={() => setCardMethod("card")} className="h-4 w-4 shrink-0 accent-gold" />
+                    <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${cardMethod === "card" ? "bg-gold text-gold-foreground" : "bg-muted"}`}><CreditCard className="h-5 w-5" /></div>
+                    <div><div className="text-sm font-semibold">{t("بطاقة بنكية", "Bank card")}</div><div className="mt-1 text-xs text-muted-foreground">Visa / Mastercard</div></div>
                   </label>
                 </div>
 
-                {paymentMethod === "knet" && (
-                  <div className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-4">
-                    <h3 className="text-sm font-semibold">{t("بيانات بطاقة KNET", "KNET card details")}</h3>
-                    <div className="mt-3 grid gap-3 md:grid-cols-2">
-                      <div className="md:col-span-2">
-                        <Field
-                          label={t("اسم حامل البطاقة", "Cardholder name")}
-                          name="card_holder"
-                          required
-                          maxLength={80}
-                          autoComplete="cc-name"
-                          value={card.holder}
-                          onChange={(value) => setCard((current) => ({ ...current, holder: value }))}
-                        />
-                      </div>
+                <div className="mt-4 rounded-xl border border-gold/30 bg-gold/5 p-4">
+                  <h3 className="text-sm font-semibold">
+                    {cardMethod === "knet" ? t("بيانات بطاقة KNET", "KNET card details") : t("بيانات البطاقة", "Card details")}
+                  </h3>
+                  <div className="mt-3 grid gap-3 md:grid-cols-2">
+                    <div className="md:col-span-2">
                       <Field
-                        label={t("رقم البطاقة", "Card number")}
-                        name="card_number"
+                        label={t("اسم حامل البطاقة", "Cardholder name")}
+                        name="card_holder"
                         required
-                        dir="ltr"
-                        inputMode="numeric"
-                        autoComplete="cc-number"
-                        placeholder="0000 0000 0000 0000"
-                        maxLength={23}
-                        value={card.number}
-                        onChange={(value) => setCard((current) => ({ ...current, number: formatCardNumber(value) }))}
-                      />
-                      <Field
-                        label={t("تاريخ الانتهاء", "Expiry date")}
-                        name="card_expiry"
-                        required
-                        dir="ltr"
-                        inputMode="numeric"
-                        autoComplete="cc-exp"
-                        placeholder="MM/YY"
-                        maxLength={5}
-                        value={card.expiry}
-                        onChange={(value) => setCard((current) => ({ ...current, expiry: formatExpiry(value) }))}
+                        maxLength={80}
+                        autoComplete="cc-name"
+                        value={card.holder}
+                        onChange={(value) => setCard((current) => ({ ...current, holder: value }))}
                       />
                     </div>
-                    <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                      {t(
-                        "لا نطلب رمز CVV أو PIN. لا يُحفظ رقم البطاقة كاملاً — تصل الإدارة آخر 4 أرقام فقط لمراجعة الدفع.",
-                        "We never ask for a CVV or PIN. The full card number is not saved — only the last 4 digits reach the admin for review.",
-                      )}
-                    </p>
+                    <Field
+                      label={t("رقم البطاقة", "Card number")}
+                      name="card_number"
+                      required
+                      dir="ltr"
+                      inputMode="numeric"
+                      autoComplete="cc-number"
+                      placeholder="0000 0000 0000 0000"
+                      maxLength={23}
+                      value={card.number}
+                      onChange={(value) => setCard((current) => ({ ...current, number: formatCardNumber(value) }))}
+                    />
+                    <Field
+                      label={t("تاريخ الانتهاء", "Expiry date")}
+                      name="card_expiry"
+                      required
+                      dir="ltr"
+                      inputMode="numeric"
+                      autoComplete="cc-exp"
+                      placeholder="MM/YY"
+                      maxLength={5}
+                      value={card.expiry}
+                      onChange={(value) => setCard((current) => ({ ...current, expiry: formatExpiry(value) }))}
+                    />
                   </div>
-                )}
+                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                    {t(
+                      "لا نطلب رمز CVV أو PIN. لا يُحفظ رقم البطاقة كاملاً — تصل الإدارة آخر 4 أرقام فقط لمراجعة الدفع.",
+                      "We never ask for a CVV or PIN. The full card number is not saved — only the last 4 digits reach the admin for review.",
+                    )}
+                  </p>
+                </div>
 
                 <div className="mt-4 flex items-start gap-2 rounded-lg bg-background/50 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
@@ -343,9 +345,9 @@ function CheckoutPage() {
               <button type="submit" disabled={submitting} className="mt-6 hidden w-full rounded-full bg-gold py-3 text-sm font-semibold text-gold-foreground hover:opacity-90 disabled:opacity-60 lg:block">
                 {submitting
                   ? t("جارٍ تأكيد الطلب…", "Placing your order…")
-                  : paymentMethod === "knet"
+                  : cardMethod === "knet"
                     ? t("تأكيد الطلب — KNET", "Place order — KNET")
-                    : t("تأكيد الطلب — الدفع عند الاستلام", "Place order — cash on delivery")}
+                    : t("تأكيد الطلب — بطاقة", "Place order — card")}
               </button>
             </aside>
 
