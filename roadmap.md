@@ -26,3 +26,6 @@
 - [x] Let shoppers browse, add to cart, and check out without creating an account (silent anonymous session, with sign-in as fallback).
 - [x] Show cash on delivery as currently unavailable and add KNET and bank-card steps that move the order to “under review” without storing full card numbers.
 - [x] Bundle brand, logo, and hero images with the app so local previews match production.
+- [x] Remove card data fields from checkout so no cardholder name, card number, or expiry is collected in the store.
+- [x] Remove the KNET and bank-card options, leaving cash on delivery as the only payment method.
+- [x] Verify a guest checkout with cash on delivery end to end and confirm the admin still sees the order.
