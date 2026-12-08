@@ -278,7 +278,7 @@ function OrdersPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean
       if (paymentMethod !== "all" && order.payment_method !== paymentMethod) return false;
       if (paymentStatus !== "all" && order.payment_status !== paymentStatus) return false;
       if (!normalizedQuery) return true;
-      return [order.order_number, order.customer_name, order.phone, order.area]
+      return [order.order_number, order.customer_name, order.phone, order.area, order.block, order.street, order.house, order.notes ?? ""]
         .some((value) => value.toLocaleLowerCase("ar").includes(normalizedQuery));
     });
   }, [orders, filter, query, paymentMethod, paymentStatus]);
@@ -291,7 +291,7 @@ function OrdersPanel({ orders, loading }: { orders: OrderDTO[]; loading: boolean
         <div className="grid gap-3 lg:grid-cols-[1fr_180px_180px]">
           <div className="relative">
             <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("رقم الطلب، العميل، الهاتف أو المنطقة…", "Order, customer, phone, or area…")} aria-label={t("البحث في الطلبات", "Search orders")} className="ps-10" />
+            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("رقم الطلب، العميل، الهاتف، العنوان أو الملاحظات…", "Order, customer, phone, address, or notes…")} aria-label={t("البحث في الطلبات", "Search orders")} className="ps-10" />
           </div>
           <select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as PaymentMethod | "all")} aria-label={t("تصفية حسب طريقة الدفع", "Filter by payment method")} className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-gold">
             <option value="all">{t("كل طرق الدفع", "All payment methods")}</option>
@@ -390,7 +390,7 @@ function OrdersTable({ orders, compact = false, emptyMessage }: { orders: OrderD
             return (
               <tr key={order.id} className="border-t border-border/40 align-top hover:bg-card/30">
                 <td className="p-3"><div className="font-semibold text-gold" dir="ltr">{order.order_number}</div><div className="mt-1 text-[10px] text-muted-foreground">{order.payment_method === "cod" ? t("عند الاستلام", "COD") : "KNET"}</div></td>
-                <td className="p-3"><div className="font-medium">{order.customer_name}</div><div className="text-xs text-muted-foreground" dir="ltr">{order.phone}</div>{!compact && <div className="mt-1 max-w-48 text-[11px] leading-5 text-muted-foreground">{order.area}، {order.block}، {order.street}، {order.house}</div>}</td>
+                <td className="p-3"><div className="font-medium">{order.customer_name}</div><div className="text-xs text-muted-foreground" dir="ltr">{order.phone}</div>{!compact && <div className="mt-1 max-w-48 text-[11px] leading-5 text-muted-foreground">{order.area}، {order.block}، {order.street}، {order.house}</div>}{order.notes && <div className="mt-2 max-w-56 whitespace-pre-wrap break-words rounded-md border border-gold/30 bg-gold/5 p-2 text-[11px] leading-5"><span className="font-semibold text-gold">{t("ملاحظات العميل: ", "Customer notes: ")}</span>{order.notes}</div>}</td>
                 <td className="p-3">{order.area}</td>
                 <td className="p-3">{itemCount}</td>
                 <td className="p-3 font-semibold">{formatKWD(order.total_fils, lang)}</td>
