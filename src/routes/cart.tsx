@@ -52,7 +52,7 @@ function CartPage() {
   const freeShipping = delivery === 0;
 
   return (
-    <div className="container-page py-12">
+    <div className="container-page py-8 sm:py-12">
       <h1 className="font-display text-4xl">{t("سلة التسوق", "Your cart")}</h1>
       {isLoading ? (
         <div className="mt-10 text-muted-foreground">{t("جاري التحميل...", "Loading...")}</div>
@@ -141,6 +141,22 @@ function CartPage() {
             </Link>
           </div>
         </div>
+      )}
+      {!!cart?.length && (
+        <>
+          <div className="h-20 lg:hidden" aria-hidden="true" />
+          <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-lg lg:hidden">
+            <div className="flex items-center gap-3">
+              <div className="min-w-0 text-xs">
+                <div className="text-muted-foreground">{t("الإجمالي", "Total")}</div>
+                <div className="truncate text-base font-bold text-gold">{formatKWD(total + delivery, lang)}</div>
+              </div>
+              <Link to="/checkout" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground hover:opacity-90">
+                {t("إكمال الطلب", "Proceed to checkout")}
+              </Link>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

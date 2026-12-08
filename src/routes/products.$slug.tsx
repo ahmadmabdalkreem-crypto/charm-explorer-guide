@@ -111,8 +111,8 @@ function ProductPage() {
 
   return (
     <>
-      <section className="container-page py-10">
-        <nav className="mb-8 text-xs text-muted-foreground">
+      <section className="container-page py-6 sm:py-10">
+        <nav className="mb-6 text-xs text-muted-foreground sm:mb-8">
           <Link to="/" className="hover:text-foreground">{t("الرئيسية", "Home")}</Link>
           <span className="mx-2">/</span>
           <Link to="/products" className="hover:text-foreground">{t("المنتجات", "Products")}</Link>
@@ -163,27 +163,27 @@ function ProductPage() {
               </p>
             ) : null}
 
-            <div className="mt-8 flex items-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
               <div className="inline-flex items-center rounded-full border border-border">
-                <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="px-4 py-2 text-lg">−</button>
-                <span className="w-10 text-center text-sm font-semibold">{qty}</span>
-                <button onClick={() => setQty((q) => q + 1)} className="px-4 py-2 text-lg">+</button>
+                <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="grid h-11 w-11 place-items-center text-lg" aria-label={t("تقليل الكمية", "Decrease quantity")}>−</button>
+                <span className="w-9 text-center text-sm font-semibold">{qty}</span>
+                <button onClick={() => setQty((q) => q + 1)} className="grid h-11 w-11 place-items-center text-lg" aria-label={t("زيادة الكمية", "Increase quantity")}>+</button>
               </div>
-              <button
-                onClick={onAdd}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-gold hover:text-gold-foreground"
-              >
-                <ShoppingCart className="h-4 w-4" />
-                {t("أضف إلى السلة", "Add to cart")}
-              </button>
               <button
                 onClick={onWish}
                 disabled={wishBusy}
                 aria-pressed={isSaved}
-                className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border transition disabled:opacity-60 ${isSaved ? "border-gold bg-gold text-gold-foreground" : "border-border hover:bg-card"}`}
+                className={`order-2 grid h-11 w-11 shrink-0 place-items-center rounded-full border transition disabled:opacity-60 sm:order-none ${isSaved ? "border-gold bg-gold text-gold-foreground" : "border-border hover:bg-card"}`}
                 aria-label={isSaved ? t("إزالة من المفضلة", "Remove from wishlist") : t("أضف للمفضلة", "Add to wishlist")}
               >
                 <Heart className={"h-5 w-5 " + (isSaved ? "fill-current" : "")} />
+              </button>
+              <button
+                onClick={onAdd}
+                className="order-3 inline-flex min-h-11 flex-1 basis-full items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-gold hover:text-gold-foreground sm:order-none sm:basis-auto"
+              >
+                <ShoppingCart className="h-4 w-4" />
+                {t("أضف إلى السلة", "Add to cart")}
               </button>
             </div>
 
@@ -206,7 +206,7 @@ function ProductPage() {
       </section>
 
       {related.length > 1 && (
-        <section className="container-page py-16">
+        <section className="container-page py-12 sm:py-16">
           <h2 className="mb-6 text-2xl md:text-3xl">{t("قد يعجبك أيضًا", "You may also like")}</h2>
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {related.filter((r) => r.id !== product.id).slice(0, 4).map((p) => (
@@ -215,6 +215,23 @@ function ProductPage() {
           </div>
         </section>
       )}
+
+      <div className="h-20 lg:hidden" aria-hidden="true" />
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-lg lg:hidden">
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 text-xs">
+            <div className="text-muted-foreground">{t("السعر", "Price")}</div>
+            <div className="truncate text-base font-bold text-gold">{formatKWD(product.price_fils * qty, lang)}</div>
+          </div>
+          <button
+            onClick={onAdd}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground hover:opacity-90"
+          >
+            <ShoppingCart className="h-4 w-4" />
+            {t("أضف إلى السلة", "Add to cart")}
+          </button>
+        </div>
+      </div>
     </>
   );
 }

@@ -101,7 +101,7 @@ function CheckoutPage() {
       <section className="relative overflow-hidden border-b border-border/50">
         <img src={cartHero.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/75 to-background/45" />
-        <div className="container-page relative py-14 md:py-20">
+        <div className="container-page relative py-10 sm:py-14 md:py-20">
           <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 px-4 py-1.5 text-xs text-gold">
             <ShoppingBag className="h-3.5 w-3.5" /> {t("إتمام الطلب", "Checkout")}
           </span>
@@ -126,7 +126,7 @@ function CheckoutPage() {
         <section className="container-page py-10 md:py-14">
           <form onSubmit={onSubmit} className="grid gap-8 lg:grid-cols-3">
             <div className="space-y-6 lg:col-span-2">
-              <div className="rounded-2xl border border-border/60 bg-card/40 p-6">
+              <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("معلومات التواصل", "Contact details")}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   <Field label={t("الاسم الكامل", "Full name")} name="name" required minLength={2} maxLength={120} />
@@ -134,7 +134,7 @@ function CheckoutPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-border/60 bg-card/40 p-6">
+              <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("عنوان التوصيل", "Delivery address")}</h2>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
@@ -151,7 +151,7 @@ function CheckoutPage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-border/60 bg-card/40 p-6">
+              <div className="rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6">
                 <h2 className="mb-4 text-lg">{t("طريقة الدفع", "Payment method")}</h2>
                 <div className="grid gap-3 md:grid-cols-2">
                   <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors ${paymentMethod === "cod" ? "border-gold/60 bg-gold/10 ring-1 ring-gold/30" : "border-border/50 hover:border-gold/40"}`}>
@@ -174,7 +174,7 @@ function CheckoutPage() {
               </div>
             </div>
 
-            <aside className="h-fit self-start rounded-2xl border border-border/60 bg-card/40 p-6 lg:sticky lg:top-28">
+            <aside className="h-fit self-start rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6 lg:sticky lg:top-28">
               <h3 className="text-lg">{t("ملخص الطلب", "Order summary")}</h3>
               <div className="mt-4 max-h-64 space-y-2 overflow-auto pe-1 text-sm">
                 {cart.map((line) => (
@@ -191,7 +191,7 @@ function CheckoutPage() {
                 <div className="flex items-baseline justify-between pt-2"><span className="font-semibold">{t("الإجمالي", "Total")}</span><span className="text-2xl font-bold text-gold">{formatKWD(total, lang)}</span></div>
               </div>
               {delivery > 0 && <p className="mt-3 text-xs text-muted-foreground">{t(`أضف ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - subtotal, lang)} للتوصيل المجاني`, `Add ${formatKWD(FREE_DELIVERY_THRESHOLD_FILS - subtotal, lang)} for free delivery`)}</p>}
-              <button type="submit" disabled={submitting} className="mt-6 w-full rounded-full bg-gold py-3 text-sm font-semibold text-gold-foreground hover:opacity-90 disabled:opacity-60">
+              <button type="submit" disabled={submitting} className="mt-6 hidden w-full rounded-full bg-gold py-3 text-sm font-semibold text-gold-foreground hover:opacity-90 disabled:opacity-60 lg:block">
                 {submitting
                   ? t("جارٍ تأكيد الطلب…", "Placing your order…")
                   : paymentMethod === "knet"
@@ -199,7 +199,20 @@ function CheckoutPage() {
                     : t("تأكيد الطلب — الدفع عند الاستلام", "Place order — cash on delivery")}
               </button>
             </aside>
+
+            <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-border/70 bg-background/95 px-4 py-3 backdrop-blur-lg lg:hidden">
+              <div className="flex items-center gap-3">
+                <div className="min-w-0 text-xs">
+                  <div className="text-muted-foreground">{t("الإجمالي", "Total")}</div>
+                  <div className="truncate text-base font-bold text-gold">{formatKWD(total, lang)}</div>
+                </div>
+                <button type="submit" disabled={submitting} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-gold px-4 text-sm font-semibold text-gold-foreground hover:opacity-90 disabled:opacity-60">
+                  {submitting ? t("جارٍ تأكيد الطلب…", "Placing your order…") : t("تأكيد الطلب", "Place order")}
+                </button>
+              </div>
+            </div>
           </form>
+          <div className="h-20 lg:hidden" aria-hidden="true" />
         </section>
       )}
     </>
