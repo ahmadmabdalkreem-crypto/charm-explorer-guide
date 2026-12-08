@@ -15,3 +15,5 @@
 - [x] Show saved wishlist state on product cards and product details with clear toggle feedback.
 - [x] Improve the wishlist page with saved-product counts, cart actions, and reliable removal.
 - [x] Verify wishlist persistence, cart addition, and removal with a signed-in shopper.
+- [x] Improve phone touch targets, bottom navigation, and sticky product/cart/checkout actions.
+- [x] Make product detail pages open from the catalog and verify the phone checkout flow end to end.

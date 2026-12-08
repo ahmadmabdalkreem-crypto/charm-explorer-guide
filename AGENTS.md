@@ -8,3 +8,8 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Routing
+
+A route file whose name nests under another path segment (for example `products.$slug.tsx` under `products.tsx`) only renders when its parent route renders an outlet, so keep such parents as thin layout routes and put the page content in the matching index route (`products.index.tsx`).
+
