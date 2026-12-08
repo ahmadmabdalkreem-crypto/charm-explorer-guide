@@ -161,6 +161,15 @@ export const updateOrderPaymentStatus = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await ensureAdmin(context);
+    const { data: order, error: readError } = await (context.supabase as any)
+      .from("orders")
+      .select("user_id")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (readError || !order) throw new Error("Order not found.");
+    if (order.user_id === context.userId) {
+      throw new Error("You cannot change the payment status of your own order.");
+    }
     const { error } = await (context.supabase as any)
       .from("orders")
       .update({ payment_status: data.payment_status, updated_at: new Date().toISOString() })
